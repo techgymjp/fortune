@@ -493,6 +493,9 @@
   // ===== 入力 =====
   // 指を動かさずに離したらタップ、動かしたらスワイプ（軌道を変える）。
   // スワイプの途中でネガティブな言葉に触れても、ゲームオーバーにはならない。
+  // 見上げる角度（上下スワイプ）。指で空をつかんで動かす感覚にする
+  const LOOK_MIN = -0.25, LOOK_MAX = 1.35;
+  const view = { look: 0, vLook: 0, idle: 0 };
   const drag = { active: false, id: null, sx: 0, sy: 0, lx: 0, ly: 0, lt: 0, moved: false, start: 0 };
   const toLogical = (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -503,7 +506,7 @@
     if (drag.active) return;
     const p = toLogical(e);
     Object.assign(drag, { active: true, id: e.pointerId, sx: p.x, sy: p.y, lx: p.x, ly: p.y, lt: performance.now(), moved: false, start: performance.now() });
-    orbit.vTurn = 0; orbit.vAdv = 0;
+    orbit.vTurn = 0; orbit.vAdv = 0; view.vLook = 0;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 無視 */ }
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -512,11 +515,11 @@
     if (!drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) > 12) drag.moved = true;
     if (drag.moved && state !== 'result') {
       const dx = p.x - drag.lx, dy = p.y - drag.ly, now = performance.now(), dt = Math.max(0.008, (now - drag.lt) / 1000);
-      // 左右：進行方向を変える／上下：軌道に沿って前後に進む
-      const turn = -dx * 0.004, adv = dy * 0.0007;
+      // 左右：進行方向を変える／上下：空を見上げる・地球を見下ろす
+      const turn = -dx * 0.004, look = dy / 318;
       turnOrbit(turn);
-      orbit.u += adv;
-      orbit.vTurn = turn / dt; orbit.vAdv = adv / dt;
+      view.look = Math.max(LOOK_MIN, Math.min(LOOK_MAX, view.look + look));
+      orbit.vTurn = turn / dt; view.vLook = look / dt; view.idle = 0;
       drag.lt = now;
     }
     drag.lx = p.x; drag.ly = p.y;
@@ -524,9 +527,9 @@
   function endDrag(e) {
     if (!drag.active || e.pointerId !== drag.id) return;
     drag.active = false;
-    if (performance.now() - drag.lt > 120) { orbit.vTurn = 0; orbit.vAdv = 0; } // 止めてから離した
+    if (performance.now() - drag.lt > 120) { orbit.vTurn = 0; view.vLook = 0; } // 止めてから離した
     orbit.vTurn = Math.max(-2, Math.min(2, orbit.vTurn));
-    orbit.vAdv = Math.max(-0.3, Math.min(0.3, orbit.vAdv));
+    view.vLook = Math.max(-3, Math.min(3, view.vLook));
     if (drag.moved || e.type === 'pointercancel') return;
     if (state !== 'play' || g.paused) return;
     // タップ：指を置いた位置と離した位置の両方で判定（言葉は落ち続けているため）
@@ -842,7 +845,14 @@
       orbit.u += orbit.vAdv * dt;
       const k = Math.exp(-dt * 2.2);
       orbit.vTurn *= k; orbit.vAdv *= k;
+      // 見上げる角度も、離したあと少し流れて止まる
+      view.look = Math.max(LOOK_MIN, Math.min(LOOK_MAX, view.look + view.vLook * dt));
+      view.vLook *= Math.exp(-dt * 4);
+      // プレイ中は、しばらく触らなければ衛星がやってくる地平線へ視線を戻す
+      view.idle += dt;
+      if (state === 'play' && view.idle > 1.5) view.look *= Math.exp(-dt * 1.6);
     }
+    if (earth && earth.setLook) earth.setLook(view.look);
   }
   function orbitPosition(f) {
     const lat = Math.asin(f.n[2]) * 180 / Math.PI, lon = Math.atan2(f.n[1], f.n[0]) * 180 / Math.PI;
@@ -1656,6 +1666,8 @@
       get realEarth() { return earth && earth.realTextures; },
       get earthRes() { return earth && earth.res; },
       get earthCost() { return earthCost; },
+      get earth() { return earth; },
+      get view() { return view; },
       note(text, kind) { notify(text, kind); },
       finish(score = 2500) { if (g && state === 'play') { g.score = score; g.t = GAME_TIME - 0.01; } },
       tapGood() {

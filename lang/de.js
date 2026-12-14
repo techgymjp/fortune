@@ -75,7 +75,7 @@
     letGo: "Vergessen",
     motto: "Fang die guten Worte, lass sie nicht vorbeiziehen. Lass die schlechten vorbeiziehen und vergiss sie.",
     howDistance: "Je weiter weg und kleiner du sie fängst, desto mehr Punkte (bis ×3). Lässt du ein schlechtes Wort vorbeiziehen und vergisst es, steigt dein Glück ein wenig.",
-    howSwipe: "Wische, um deine Umlaufbahn zu ändern (links/rechts drehen, hoch/runter vor und zurück). Erde, Sonne und Mond sind so dargestellt, wie sie gerade wirklich stehen.",
+    howSwipe: "Wische, um deine Umlaufbahn zu ändern (links/rechts drehen, hoch/runter zum Himmel schauen). Erde, Sonne und Mond sind so dargestellt, wie sie gerade wirklich stehen.",
     shareComplete: 'Ich habe die 3-Minuten-Übung geschafft und eine Glückskarte bekommen!',
   },
   ranks: [

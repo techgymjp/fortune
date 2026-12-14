@@ -75,7 +75,7 @@
     letGo: "Oublié",
     motto: "Attrape les bons mots, ne les laisse pas filer. Laisse passer les mauvais et oublie-les.",
     howDistance: "Plus tu les attrapes loin et petites, plus tu gagnes de points (jusqu’à ×3). Laisser passer un mauvais mot et l’oublier augmente un peu ta chance.",
-    howSwipe: "Glisse pour changer ton orbite (gauche/droite pour tourner, haut/bas pour avancer). La Terre, le Soleil et la Lune sont affichés tels qu’ils sont au moment où tu joues.",
+    howSwipe: "Glisse pour changer ton orbite (gauche/droite pour tourner, haut/bas pour regarder le ciel). La Terre, le Soleil et la Lune sont affichés tels qu’ils sont au moment où tu joues.",
     shareComplete: "J'ai réussi l'exercice de 3 minutes et reçu une Carte Chance !",
   },
   ranks: [

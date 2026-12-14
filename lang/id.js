@@ -62,7 +62,7 @@
     letGo: "Dilupakan",
     motto: "Tangkap kata-kata baik, jangan biarkan lewat. Biarkan kata buruk lewat dan lupakan.",
     howDistance: "Semakin jauh dan kecil saat kamu tangkap, semakin tinggi skornya (hingga ×3). Membiarkan kata buruk lewat dan melupakannya sedikit menaikkan hoki.",
-    howSwipe: "Geser untuk mengubah orbitmu (kiri/kanan berbelok, atas/bawah maju-mundur). Bumi, Matahari, dan Bulan tampil seperti aslinya pada saat kamu bermain.",
+    howSwipe: "Geser untuk mengubah orbitmu (kiri/kanan berbelok, atas/bawah melihat ke langit). Bumi, Matahari, dan Bulan tampil seperti aslinya pada saat kamu bermain.",
     shareComplete: 'Aku menyelesaikan latihan 3 menit dan mendapat Kartu Hoki!',
     cardNo: 'Kartu No.{n}',
     collection: 'Koleksi',

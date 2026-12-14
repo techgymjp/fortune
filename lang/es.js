@@ -75,7 +75,7 @@
     letGo: "Olvidada",
     motto: "Atrapa las palabras buenas, no las dejes pasar. Deja pasar las malas y olvídalas.",
     howDistance: "Cuanto más lejos y pequeñas las atrapes, más puntos (hasta ×3). Dejar pasar una palabra mala y olvidarla sube un poco tu suerte.",
-    howSwipe: "Desliza para cambiar tu órbita (izquierda/derecha gira, arriba/abajo avanza). La Tierra, el Sol y la Luna se ven como son en el momento en que juegas.",
+    howSwipe: "Desliza para cambiar tu órbita (izquierda/derecha gira, arriba/abajo mira al cielo). La Tierra, el Sol y la Luna se ven como son en el momento en que juegas.",
     shareComplete: '¡Completé el ejercicio de 3 minutos y recibí una Carta de la Suerte!',
   },
   ranks: [

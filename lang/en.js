@@ -75,7 +75,7 @@
     letGo: "Let go",
     motto: "Catch the good words, never let them pass. Let the bad words pass and forget them.",
     howDistance: "Catch them while they are still far and small for more points (up to ×3). Letting a bad word pass and forgetting it raises your luck a little.",
-    howSwipe: "Swipe to change your orbit (left/right turns, up/down moves along). The Earth, Sun and Moon are shown as they really are at the time you play.",
+    howSwipe: "Swipe to change your orbit (left/right turns, up/down looks up at the sky). The Earth, Sun and Moon are shown as they really are at the time you play.",
     shareComplete: 'I completed the 3-minute exercise and received a Lucky Card!',
   },
   ranks: [

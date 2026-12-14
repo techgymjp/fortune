@@ -75,7 +75,7 @@
     letGo: "Dimenticata",
     motto: "Afferra le parole buone, non lasciarle passare. Lascia passare quelle cattive e dimenticale.",
     howDistance: "Più le prendi lontane e piccole, più punti ottieni (fino a ×3). Lasciar passare una parola cattiva e dimenticarla aumenta un po’ la fortuna.",
-    howSwipe: "Scorri per cambiare la tua orbita (sinistra/destra per girare, su/giù per avanzare). Terra, Sole e Luna sono mostrati come sono davvero nel momento in cui giochi.",
+    howSwipe: "Scorri per cambiare la tua orbita (sinistra/destra per girare, su/giù per guardare il cielo). Terra, Sole e Luna sono mostrati come sono davvero nel momento in cui giochi.",
     shareComplete: "Ho completato l'esercizio di 3 minuti e ricevuto una Carta Fortunata!",
   },
   ranks: [

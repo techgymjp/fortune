@@ -439,7 +439,7 @@ void main() {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(prog);
       gl.uniform2f(U.uView, o.viewW, o.viewH); gl.uniform2f(U.uCanvas, canvas.width, canvas.height);
-      gl.uniform1f(U.uF, o.f); gl.uniform1f(U.uK, o.k); gl.uniform1f(U.uCp, Math.cos(o.pitch)); gl.uniform1f(U.uSp, Math.sin(o.pitch));
+      gl.uniform1f(U.uF, o.f); gl.uniform1f(U.uK, o.k); const pitch = o.getPitch(); gl.uniform1f(U.uCp, Math.cos(pitch)); gl.uniform1f(U.uSp, Math.sin(pitch));
       gl.uniform1f(U.uMoon, 0.22 + 0.33 * moon); gl.uniform1f(U.uGlow, glow);
       gl.uniform1f(U.uCloudShift, (time * 0.00002) % 1); gl.uniform1f(U.uReal, real ? 1 : 0); gl.uniform1f(U.uCloudGain, real ? 0.92 : 0.88);
       // 局所座標（右, 天頂, 進行方向）→ 地球の座標。列が r, n, h
@@ -464,7 +464,12 @@ void main() {
     const hfov = (opts.hfovDeg || 74) * Math.PI / 180;
     const f = (viewW / 2) / Math.tan(hfov / 2);
     const dip = Math.acos(1 / k); // 地平線の見下ろし角
-    const pitch = dip - Math.atan(((opts.horizonY || viewH * 0.55) - viewH / 2) / f); // カメラを下に向ける角度
+    const basePitch = dip - Math.atan(((opts.horizonY || viewH * 0.55) - viewH / 2) / f); // カメラを下に向ける角度
+    // 見上げる角度。GPUではカメラを本当に上へ向け、CPUでは絵を下へずらして近似する（作り直しは重いので）
+    let pitch = basePitch, shiftY = 0, gpu = false;
+    function setLook(a) {
+      if (gpu) pitch = basePitch - a; else shiftY = f * Math.tan(a);
+    }
     // 画面上の位置・地平線の高さ・地球に隠れているか の計算は、GPU・CPU どちらの描き方でも共通
     function makeHelpers() {
     // 画面の x 位置での地平線の高さ（太陽の位置決め用）
@@ -472,21 +477,21 @@ void main() {
       const sx = (x - viewW / 2) / f;
       // 視線の下向き角が dip になる画面の y を求める（近似）
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
-      let lo = 0, hi = viewH;
-      for (let it = 0; it < 30; it++) {
+      let lo = -viewH, hi = viewH * 3;
+      for (let it = 0; it < 40; it++) {
         const mid = (lo + hi) / 2, sy = (viewH / 2 - mid) / f;
         let dy = sy * cp - sp; const dl = Math.hypot(sx, dy, sy * sp + cp); dy /= dl;
         const b = k * dy, disc = b * b - (k * k - 1);
         if (disc > 0 && -b - Math.sqrt(disc) > 0) hi = mid; else lo = mid;
       }
-      return hi;
+      return hi + shiftY;
     }
     // 局所座標の向き → 画面上の位置（画面の後ろ側なら null）
     function project([dx, dy, dz]) {
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
       const cy = dy * cp + dz * sp, cz = -dy * sp + dz * cp;
       if (cz <= 0.02) return null;
-      return { x: viewW / 2 + f * dx / cz, y: viewH / 2 - f * cy / cz };
+      return { x: viewW / 2 + f * dx / cz, y: viewH / 2 - f * cy / cz + shiftY };
     }
     // その向きが地球に隠れているか
     function occluded([dx, dy, dz]) {
@@ -496,15 +501,16 @@ void main() {
     // 画面上の位置 → 局所座標の向き（project の逆）
     function unproject(x, y) {
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const sx = (x - viewW / 2) / f, cy = (viewH / 2 - y) / f;
+      const sx = (x - viewW / 2) / f, cy = (viewH / 2 - (y - shiftY)) / f;
       const v = [sx, cy * cp - sp, cy * sp + cp], l = Math.hypot(v[0], v[1], v[2]);
       return [v[0] / l, v[1] / l, v[2] / l];
     }
-      return { horizonAt, project, occluded, unproject };
+      return { horizonAt, project, occluded, unproject, setLook };
     }
     const shared = makeHelpers();
     if (!opts.noGL) {
-      const g = createGL({ ...opts, viewW, viewH, k, f, pitch });
+      const g = createGL({ ...opts, viewW, viewH, k, f, getPitch: () => pitch });
+      if (g) gpu = true;
       if (g) return { ...shared, draw: g.draw, setRes: g.setRes, get res() { return g.res; }, get realTextures() { return g.real; }, gpu: true };
     }
     let tex = buildTextures(); // まずは生成したテクスチャで描き、衛星画像が届いたら差し替える
@@ -706,7 +712,7 @@ void main() {
       cctx.putImageData(img, 0, 0);
       ctx.save();
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(canvas, 0, 0, viewW, viewH);
+      ctx.drawImage(canvas, 0, shiftY, viewW, viewH);
       ctx.restore();
     }
 

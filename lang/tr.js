@@ -62,7 +62,7 @@
     letGo: "Unutuldu",
     motto: "İyi sözleri kaçırma, yakala. Kötü sözlerin geçip gitmesine izin ver ve unut.",
     howDistance: "Uzakta ve küçükken yakalarsan daha çok puan alırsın (×3'e kadar). Kötü bir sözün geçip gitmesine izin verip unutmak şansını biraz artırır.",
-    howSwipe: "Yörüngeni değiştirmek için kaydır (sağa/sola dön, yukarı/aşağı ileri-geri). Dünya, Güneş ve Ay, oynadığın andaki gerçek halleriyle görünür.",
+    howSwipe: "Yörüngeni değiştirmek için kaydır (sağa/sola dön, yukarı/aşağı gökyüzüne bak). Dünya, Güneş ve Ay, oynadığın andaki gerçek halleriyle görünür.",
     shareComplete: '3 dakikalık egzersizi tamamladım ve bir Şans Kartı kazandım!',
     cardNo: 'No. {n}',
     collection: 'Koleksiyon',

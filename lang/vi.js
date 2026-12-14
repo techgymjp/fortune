@@ -62,7 +62,7 @@
     letGo: "Đã quên",
     motto: "Hãy bắt lấy lời tốt, đừng để chúng trôi qua. Hãy để lời xấu trôi đi và quên nó.",
     howDistance: "Bắt được khi chúng còn xa và nhỏ thì càng nhiều điểm (tối đa ×3). Để lời xấu trôi qua và quên đi sẽ giúp vận may tăng một chút.",
-    howSwipe: "Vuốt để đổi quỹ đạo của bạn (trái/phải đổi hướng, lên/xuống tiến lùi). Trái Đất, Mặt Trời và Mặt Trăng hiện đúng như thật vào lúc bạn chơi.",
+    howSwipe: "Vuốt để đổi quỹ đạo của bạn (trái/phải đổi hướng, lên/xuống ngắm bầu trời). Trái Đất, Mặt Trời và Mặt Trăng hiện đúng như thật vào lúc bạn chơi.",
     shareComplete: 'Mình đã hoàn thành bài tập 3 phút và nhận được Thẻ May Mắn!',
     cardNo: 'Số {n}',
     collection: 'Bộ sưu tập',

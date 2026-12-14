@@ -75,7 +75,7 @@
     letGo: "Esquecida",
     motto: "Pegue as palavras boas, não deixe passar. Deixe as ruins passarem e esqueça.",
     howDistance: "Quanto mais longe e pequenas você pegar, mais pontos (até ×3). Deixar passar uma palavra ruim e esquecê-la aumenta um pouco a sorte.",
-    howSwipe: "Deslize para mudar a sua órbita (esquerda/direita vira, cima/baixo avança). A Terra, o Sol e a Lua aparecem como estão no momento em que você joga.",
+    howSwipe: "Deslize para mudar a sua órbita (esquerda/direita vira, cima/baixo olha para o céu). A Terra, o Sol e a Lua aparecem como estão no momento em que você joga.",
     shareComplete: 'Concluí o exercício de 3 minutos e ganhei um Cartão da Sorte!',
   },
   ranks: [
