@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>運気を上げる</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="page">
+  <main class="howto">
+    <div class="lang-row"><label><span data-i18n="language"></span> <select id="langSel"></select></label></div>
+    <p class="sub" data-i18n="appTitle"></p>
+    <h1 data-i18n="howToTitle"></h1>
+
+    <section>
+      <h2 data-i18n="hRules"></h2>
+      <p data-i18n="leadGood"></p>
+      <p class="chips" id="goodChips"></p>
+      <p class="bad-text" data-i18n="leadBad"></p>
+      <p class="chips" id="badChips"></p>
+      <p data-i18n="goldNote"></p>
+      <p class="chips" id="goldChips"></p>
+      <p data-i18n="missNote"></p>
+      <p data-i18n="howControl"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="hGoal"></h2>
+      <p data-i18n="goalNote"></p>
+      <p id="goalCards" class="card-progress"></p>
+      <div id="cardGrid" class="card-grid"></div>
+      <p data-i18n="howLevel"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="hRanks"></h2>
+      <p data-i18n="howRanks"></p>
+      <ol class="rank-list" id="rankList"></ol>
+    </section>
+
+    <p class="center"><a id="backLink" class="btn primary" href="index.html" data-i18n="back"></a></p>
+  </main>
+  <script src="lang/ja.js"></script>
+  <script src="lang/en.js"></script>
+  <script src="lang/es.js"></script>
+  <script src="lang/pt.js"></script>
+  <script src="lang/de.js"></script>
+  <script src="lang/fr.js"></script>
+  <script src="lang/it.js"></script>
+  <script src="lang/ko.js"></script>
+  <script src="lang/zh-TW.js"></script>
+  <script src="lang/id.js"></script>
+  <script src="lang/ru.js"></script>
+  <script src="lang/vi.js"></script>
+  <script src="lang/tr.js"></script>
+  <script src="lang/th.js"></script>
+  <script src="lang/ar.js"></script>
+  <script src="i18n.js"></script>
+  <script src="cards.js"></script>
+  <script>
+  (() => {
+    const RANK_NAMES = ['大凶', '凶', '末吉', '小吉', '吉', '中吉', '大吉', '超大吉'];
+    const sel = document.getElementById('langSel');
+    I18N.bindSelect(sel);
+    function chips(id, words, cls) {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+      words.forEach((w) => {
+        const s = document.createElement('span');
+        s.className = 'w ' + cls; s.textContent = w;
+        el.appendChild(s);
+      });
+    }
+    function render() {
+      I18N.apply();
+      const p = I18N.pack;
+      chips('goodChips', p.words.good.slice(0, 6), 'good');
+      chips('badChips', p.words.bad.slice(0, 6), 'neg');
+      chips('goldChips', p.words.gold.slice(0, 3), 'gold');
+      let owned = 0;
+      try { owned = (JSON.parse(localStorage.getItem('unki-wo-ageru-cards')) || {}).count || 0; } catch (e) { /* 無視 */ }
+      document.getElementById('goalCards').textContent = I18N.t('cardProgress', { n: owned });
+      const grid = document.getElementById('cardGrid');
+      grid.innerHTML = '';
+      LUCKY_CARDS.list.forEach((c, i) => {
+        const d = document.createElement('div');
+        d.className = 'tile' + (i < owned ? ' owned' : '');
+        d.textContent = i < owned ? c.e : String(i + 1);
+        d.title = i < owned ? p.cards[i] : '';
+        grid.appendChild(d);
+      });
+      const ol = document.getElementById('rankList');
+      ol.innerHTML = '';
+      RANK_NAMES.forEach((r, i) => {
+        const li = document.createElement('li');
+        const b = document.createElement('b'); b.textContent = r;
+        li.appendChild(b);
+        const sub = p.ranks[i].sub;
+        if (sub) li.appendChild(document.createTextNode(' ' + sub));
+        ol.appendChild(li);
+      });
+      document.getElementById('backLink').href = 'index.html?lang=' + encodeURIComponent(I18N.lang);
+    }
+    document.addEventListener('langchange', render);
+    render();
+  })();
+  </script>
+</body>
+</html>

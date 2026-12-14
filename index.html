@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>運気を上げる</title>
+  <meta name="description" content="ポジティブな言葉をタップして運気を上げる、3分間の開運ことばエクササイズ。Tap positive words to raise your luck!">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" aria-label="game"></canvas>
+
+    <!-- タイトル -->
+    <section id="title" class="overlay">
+      <div class="panel">
+        <div class="lang-row"><label><span data-i18n="language"></span> <select id="langSel"></select></label></div>
+        <p class="sub" data-i18n="tagline"></p>
+        <h1 data-i18n="appTitle"></h1>
+        <p class="lead" data-i18n="leadGood"></p>
+        <p class="lead bad" data-i18n="leadBad"></p>
+        <button id="startBtn" class="btn primary" data-i18n="start"></button>
+        <div><a id="howtoLink" class="btn ghost" href="howto.html" data-i18n="howTo"></a></div>
+        <dl class="records">
+          <div><dt data-i18n="bestLabel"></dt><dd id="titleBest">0</dd></div>
+          <div><dt data-i18n="virtueLabel"></dt><dd id="titleVirtue">0</dd></div>
+          <div><dt data-i18n="levelLabel"></dt><dd id="titleLevel">1</dd></div>
+          <div><dt data-i18n="charmsLabel"></dt><dd id="titleCards">0/30</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- 結果 -->
+    <section id="result" class="overlay hidden">
+      <div id="drawStage" class="draw-stage">
+        <div class="draw-card"><span>★</span></div>
+        <p class="draw-hint" data-i18n="drawing"></p>
+      </div>
+      <div id="resultWrap" class="result-wrap hidden">
+        <p id="completeBadge" class="complete-badge hidden" data-i18n="complete"></p>
+        <article class="slip">
+          <div class="slip-no" id="kujiNo"></div>
+          <div id="rankName" class="slip-rank"></div>
+          <div id="rankSub" class="slip-sub"></div>
+          <p id="rankMsg" class="slip-msg"></p>
+          <ul id="cats" class="slip-cats"></ul>
+          <dl class="slip-lucky">
+            <dt data-i18n="luckyWord"></dt><dd id="luckyWord"></dd>
+          </dl>
+          <div class="slip-score">
+            <div><span data-i18n="finalScore"></span> <b id="finalScore">0</b> pt <span id="newRecord" class="new hidden" data-i18n="newRecord"></span></div>
+            <div class="stats" id="stats"></div>
+            <div class="virtue hidden" id="virtueGain"></div>
+          </div>
+        </article>
+
+        <section id="cardSection" class="card-section hidden">
+          <h2 data-i18n="charmTitle"></h2>
+          <p id="cardStatus" class="card-status"></p>
+          <img id="cardImg" class="card-img" alt="">
+          <p class="card-note" data-i18n="charmNote"></p>
+          <p id="cardProgress" class="card-progress"></p>
+          <div class="card-buttons">
+            <a id="saveCard" class="btn" download="lucky-card.png" data-i18n="saveCharm"></a>
+            <button id="shareCardBtn" class="btn" data-i18n="shareCard"></button>
+          </div>
+        </section>
+
+        <div class="share-box">
+          <button id="shareBtn" class="btn share-main" data-i18n="share"></button>
+          <div class="share-row">
+            <button id="shareX" class="sns x" aria-label="X">𝕏</button>
+            <button id="shareLine" class="sns line" aria-label="LINE">LINE</button>
+            <button id="shareFb" class="sns fb" aria-label="Facebook">f</button>
+            <button id="copyBtn" class="sns copy" data-i18n="copyResult"></button>
+          </div>
+        </div>
+        <div class="buttons">
+          <button id="retryBtn" class="btn primary" data-i18n="retry"></button>
+          <button id="titleBtn" class="btn ghost" data-i18n="toTitle"></button>
+        </div>
+      </div>
+    </section>
+
+    <button id="muteBtn" class="mute" aria-label="sound">🔊</button>
+    <div id="toast" class="toast hidden"></div>
+  </div>
+  <script src="lang/ja.js"></script>
+  <script src="lang/en.js"></script>
+  <script src="lang/es.js"></script>
+  <script src="lang/pt.js"></script>
+  <script src="lang/de.js"></script>
+  <script src="lang/fr.js"></script>
+  <script src="lang/it.js"></script>
+  <script src="lang/ko.js"></script>
+  <script src="lang/zh-TW.js"></script>
+  <script src="lang/id.js"></script>
+  <script src="lang/ru.js"></script>
+  <script src="lang/vi.js"></script>
+  <script src="lang/tr.js"></script>
+  <script src="lang/th.js"></script>
+  <script src="lang/ar.js"></script>
+  <script src="i18n.js"></script>
+  <script src="cards.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
