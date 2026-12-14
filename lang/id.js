@@ -5,7 +5,7 @@
   ui: {
     appTitle: 'Naikkan Hokimu',
     tagline: 'Latihan kata-kata pembawa hoki',
-    leadGood: "Ketuk bola kaca berisi kata positif yang berputar di orbit untuk menaikkan hokimu.",
+    leadGood: "Tangkap satelit berisi kata positif yang mengitari Bumi untuk menaikkan hokimu.",
     leadBad: 'Ketuk kata negatif, langsung game over!',
     tapIt: 'Ketuk!',
     dontTouch: 'Jangan sentuh!',
@@ -62,7 +62,7 @@
     letGo: "Dilupakan",
     motto: "Tangkap kata-kata baik, jangan biarkan lewat. Biarkan kata buruk lewat dan lupakan.",
     howDistance: "Semakin jauh dan kecil saat kamu tangkap, semakin tinggi skornya (hingga ×3). Membiarkan kata buruk lewat dan melupakannya sedikit menaikkan hoki.",
-    howSwipe: "Geser untuk mengubah orbit satelit (kiri/kanan berbelok, atas/bawah maju-mundur). Bumi, Matahari, dan Bulan tampil seperti aslinya pada saat kamu bermain.",
+    howSwipe: "Geser untuk mengubah orbitmu (kiri/kanan berbelok, atas/bawah maju-mundur). Bumi, Matahari, dan Bulan tampil seperti aslinya pada saat kamu bermain.",
     shareComplete: 'Aku menyelesaikan latihan 3 menit dan mendapat Kartu Hoki!',
     cardNo: 'Kartu No.{n}',
     cardProgress: 'Koleksi {n}/30',

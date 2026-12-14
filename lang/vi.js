@@ -5,7 +5,7 @@
   ui: {
     appTitle: 'Tăng Vận May',
     tagline: 'Bài tập từ ngữ may mắn',
-    leadGood: "Chạm vào những quả cầu thủy tinh mang lời tích cực đang bay trên quỹ đạo để tăng vận may.",
+    leadGood: "Bắt lấy những vệ tinh mang lời tích cực đang bay quanh Trái Đất để tăng vận may.",
     leadBad: 'Chạm vào từ tiêu cực là thua ngay!',
     tapIt: 'Chạm!',
     dontTouch: 'Đừng chạm!',
@@ -62,7 +62,7 @@
     letGo: "Đã quên",
     motto: "Hãy bắt lấy lời tốt, đừng để chúng trôi qua. Hãy để lời xấu trôi đi và quên nó.",
     howDistance: "Bắt được khi chúng còn xa và nhỏ thì càng nhiều điểm (tối đa ×3). Để lời xấu trôi qua và quên đi sẽ giúp vận may tăng một chút.",
-    howSwipe: "Vuốt để đổi quỹ đạo vệ tinh (trái/phải đổi hướng, lên/xuống tiến lùi). Trái Đất, Mặt Trời và Mặt Trăng hiện đúng như thật vào lúc bạn chơi.",
+    howSwipe: "Vuốt để đổi quỹ đạo của bạn (trái/phải đổi hướng, lên/xuống tiến lùi). Trái Đất, Mặt Trời và Mặt Trăng hiện đúng như thật vào lúc bạn chơi.",
     shareComplete: 'Mình đã hoàn thành bài tập 3 phút và nhận được Thẻ May Mắn!',
     cardNo: 'Số {n}',
     cardProgress: 'Bộ sưu tập {n}/30',

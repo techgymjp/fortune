@@ -5,7 +5,7 @@
   ui: {
     appTitle: 'Aumente sua sorte',
     tagline: 'Exercício de palavras da sorte',
-    leadGood: "Toque nas esferas de vidro com palavras positivas que giram em órbita para aumentar sua sorte.",
+    leadGood: "Pegue os satélites de palavras positivas que giram ao redor da Terra para aumentar sua sorte.",
     leadBad: 'Tocou numa palavra negativa, é fim de jogo!',
     tapIt: 'Toque!',
     dontTouch: 'Não toque!',
@@ -72,7 +72,7 @@
     letGo: "Esquecida",
     motto: "Pegue as palavras boas, não deixe passar. Deixe as ruins passarem e esqueça.",
     howDistance: "Quanto mais longe e pequenas você pegar, mais pontos (até ×3). Deixar passar uma palavra ruim e esquecê-la aumenta um pouco a sorte.",
-    howSwipe: "Deslize para mudar a órbita do satélite (esquerda/direita vira, cima/baixo avança). A Terra, o Sol e a Lua aparecem como estão no momento em que você joga.",
+    howSwipe: "Deslize para mudar a sua órbita (esquerda/direita vira, cima/baixo avança). A Terra, o Sol e a Lua aparecem como estão no momento em que você joga.",
     shareComplete: 'Concluí o exercício de 3 minutos e ganhei um Cartão da Sorte!',
   },
   ranks: [
