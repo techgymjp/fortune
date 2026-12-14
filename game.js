@@ -286,8 +286,34 @@
       bad() {
         if (!init()) return;
         const now = ac.currentTime;
-        note(52, now, 0.5, { type: 'sawtooth', vol: 0.08 });
-        note(46, now + 0.15, 0.7, { type: 'sawtooth', vol: 0.08 });
+        if (!verb) verb = makeVerb();
+        const out = ac.createGain(); out.gain.value = 1; out.connect(sfxGain);
+        const wet = ac.createGain(); wet.gain.value = 0.9; out.connect(wet).connect(verb);
+        // ガラスが割れる音
+        const nz = ac.createBufferSource(); nz.buffer = noiseBuf;
+        const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 4200; bp.Q.value = 0.8;
+        const ng = ac.createGain(); ng.gain.setValueAtTime(0.5, now); ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        nz.connect(bp).connect(ng).connect(out); nz.start(now); nz.stop(now + 0.25);
+        [100, 106, 95].forEach((m, i) => note(m, now + i * 0.03, 0.35, { vol: 0.05, dest: out }));
+        // 重く沈む響き
+        const boom = ac.createOscillator(), bg = ac.createGain();
+        boom.frequency.setValueAtTime(95, now + 0.05); boom.frequency.exponentialRampToValueAtTime(32, now + 1.4);
+        bg.gain.setValueAtTime(0.0001, now); bg.gain.exponentialRampToValueAtTime(0.55, now + 0.08); bg.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+        boom.connect(bg).connect(out); boom.start(now); boom.stop(now + 1.9);
+        // 短調の和音が、ゆっくり音程を下げながら消えていく（Dm → B♭m）
+        const pad = (notes, t0, dur, vol, fall) => {
+          const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1600, t0); lp.frequency.exponentialRampToValueAtTime(380, t0 + dur);
+          const pg = ac.createGain(); pg.gain.setValueAtTime(0.0001, t0); pg.gain.exponentialRampToValueAtTime(vol, t0 + 0.35); pg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          lp.connect(pg).connect(out);
+          notes.forEach((m) => [-8, 7].forEach((det) => {
+            const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m);
+            o.detune.setValueAtTime(det, t0); o.detune.linearRampToValueAtTime(det - fall, t0 + dur);
+            o.connect(lp); o.start(t0); o.stop(t0 + dur + 0.05);
+          }));
+        };
+        pad([50, 57, 62, 65], now + 0.35, 1.9, 0.05, 60);
+        pad([46, 53, 58, 61], now + 1.7, 3.2, 0.05, 140);
+        note(26, now + 1.7, 3.0, { type: 'sine', vol: 0.25, dest: out, attack: 0.3 });
       },
       complete() {
         if (!init()) return;
@@ -535,7 +561,11 @@
     g.endTimer = kind === 'complete' ? 2.6 : 1.8;
     Sound.stopBgm();
     if (kind === 'over') {
-      g.shake = 0.5;
+      // 悲しい終わり：触れた衛星が割れ、ほかの衛星は光を失って地球へ沈み、闇が迫る
+      g.shake = 0.35;
+      g.overT = 0;
+      g.endTimer = 3.6;
+      g.flash = 0;
       sfx.bad();
       if (navigator.vibrate) navigator.vibrate(200);
     } else {
@@ -574,6 +604,25 @@
     if (g.flash > 0) g.flash -= dt;
     if (g.scorePulse > 0) g.scorePulse = Math.max(0, g.scorePulse - dt * 3);
 
+    if (state === 'over') {
+      const prev = g.overT;
+      g.overT += dt;
+      // 0.45秒後に、触れた衛星が砕け散る
+      if (prev < 0.45 && g.overT >= 0.45) {
+        const hc = g.cards.find((c) => c.hit);
+        if (hc) {
+          g.cards.splice(g.cards.indexOf(hc), 1);
+          for (let k = 0; k < 26; k++) {
+            const a = Math.random() * Math.PI * 2, sp = (40 + Math.random() * 160) * hc.s;
+            g.fx.push({ kind: 'shard', x: hc.x + Math.cos(a) * hc.R * hc.s * 0.5, y: hc.y + Math.sin(a) * hc.R * hc.s * 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30,
+              life: 2.2, max: 2.2, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 6, size: 3 + Math.random() * 7, color: pick(['#5a0f1c', '#8a1a2a', '#2a0a12', '#b02a3a']) });
+          }
+          g.shake = 0.25;
+        }
+      }
+      // ほかの衛星は光を失い、ゆっくり地球へ沈んでいく
+      g.cards.forEach((c) => { if (!c.hit) { c.sinkV = (c.sinkV || 0) + dt * 60; c.sink = (c.sink || 0) + c.sinkV * dt; c.fade = Math.max(0, 1 - g.overT / 2.4); } });
+    }
     if (state === 'over' || state === 'complete') {
       g.endTimer -= dt;
       if (g.endTimer <= 0) showResult();
@@ -901,12 +950,17 @@
   function drawWord(c, time, alpha = 1, extraScale = 1) {
     const o = c.orb;
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(c.x, c.y);
+    ctx.globalAlpha = alpha * (c.fade === undefined ? 1 : c.fade);
+    ctx.translate(c.x, c.y + (c.sink || 0));
     ctx.scale(extraScale * c.s, extraScale * c.s);
     ctx.rotate(Math.sin(time * 0.8 + c.spin * 10) * 0.06); // ふわりと揺れる
     // 玉は自転していて、球面に貼られた言葉が表面を回っていく
     GlassOrb.draw(ctx, o, c.spinA);
+    if (c.fade !== undefined) {
+      // 光を失って暗くなる
+      ctx.fillStyle = `rgba(8,6,20,${0.75 * (1 - c.fade)})`;
+      ctx.beginPath(); ctx.arc(0, 0, o.R, 0, Math.PI * 2); ctx.fill();
+    }
     if (c.hit) {
       // 悪い言葉に触れた：ひびが入って赤く光る
       ctx.globalCompositeOperation = 'source-atop';
@@ -1157,9 +1211,30 @@
         ctx.fillRect(0, 0, W, H);
       }
       drawNotes();
-      if (state === 'over' || state === 'complete') {
-        const done = state === 'complete';
-        ctx.fillStyle = done ? 'rgba(255,220,120,.25)' : 'rgba(20,0,10,.55)';
+      if (state === 'over') {
+        const T = g.overT || 0, k = Math.min(1, T / 2.2);
+        if (T < 0.35) { ctx.fillStyle = `rgba(200,20,40,${0.35 * (1 - T / 0.35)})`; ctx.fillRect(0, 0, W, H); }
+        ctx.fillStyle = `rgba(10,0,8,${0.5 * k})`;
+        ctx.fillRect(0, 0, W, H);
+        const vg = ctx.createRadialGradient(W / 2, H / 2, W * (0.95 - 0.75 * k), W / 2, H / 2, W * 1.15);
+        vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(4,0,6,${0.95 * k})`);
+        ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+        const ta = Math.max(0, Math.min(1, (T - 0.9) / 1.0)), ra = Math.max(0, Math.min(1, (T - 1.5) / 1.0));
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.globalAlpha = ta;
+        ctx.font = `bold 38px ${SANS}`;
+        ctx.shadowColor = 'rgba(180,20,40,.8)'; ctx.shadowBlur = 18;
+        ctx.fillStyle = '#e9a3ab';
+        ctx.fillText(t('gameOver'), W / 2, H / 2 - 30 + (1 - ta) * 12);
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = ra;
+        ctx.font = FONT(17); ctx.fillStyle = '#d8c8cc';
+        ctx.fillText(g.overReason, W / 2, H / 2 + 22);
+        ctx.globalAlpha = 1;
+      }
+      if (state === 'complete') {
+        const done = true;
+        ctx.fillStyle = 'rgba(255,220,120,.25)';
         ctx.fillRect(0, 0, W, H);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.font = `bold 38px ${SANS}`;
