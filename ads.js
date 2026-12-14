@@ -11,9 +11,9 @@ window.Ads = (() => {
         banner: 'ca-app-pub-3940256099942544/6300978111',
       },
       // 本番の広告ユニット(AdMob の「運気を上げる」Android)。空の種類は本番ビルドでは出さない
-      // TODO: インタースティシャルとリワードの ID が届いたら入れる
+      // TODO: リワードの ID が届いたら入れる
       production: {
-        interstitial: '',
+        interstitial: 'ca-app-pub-6411535997477460/7477386833',
         rewarded: '',
         banner: 'ca-app-pub-6411535997477460/2141299678',
       },
