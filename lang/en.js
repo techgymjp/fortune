@@ -67,6 +67,8 @@
     howLevel: 'The more virtue you build, the higher your word level, and harder, rarer words start to appear.',
     copyResult: 'Copy result',
     shareCard: 'Share card image',
+    rankDown: "Luck down…",
+    howStart: "You start at \"{start}\". Missing positive words lowers your luck, and you can fall to \"{a}\" or \"{b}\".",
     shareComplete: 'I completed the 3-minute exercise and received a Lucky Card!',
   },
   ranks: [

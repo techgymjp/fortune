@@ -67,6 +67,8 @@
     howLevel: 'Più virtù accumuli, più sale il tuo livello parole e iniziano ad apparire parole più difficili e rare.',
     copyResult: 'Copia risultato',
     shareCard: 'Condividi immagine',
+    rankDown: "Fortuna in calo…",
+    howStart: "Si parte da «{start}». Se lasci sfuggire le parole positive, la fortuna cala e puoi scendere a «{a}» o «{b}».",
     shareComplete: "Ho completato l'esercizio di 3 minuti e ricevuto una Carta Fortunata!",
   },
   ranks: [

@@ -8,6 +8,8 @@
   const SK = 'unki-wo-ageru-';
   const RANK_NAMES = ['大凶', '凶', '末吉', '小吉', '吉', '中吉', '大吉', '超大吉'];
   const RANK_MIN = [0, 150, 400, 800, 1300, 2000, 3000, 4200];
+  const START_RANK = 2; // 末吉からスタート
+  const MISS_PENALTY = 80; // ポジティブな言葉を見逃すと運気が下がる
   // 徳を積むほど「ことばレベル」が上がり、難しい言葉が混ざる
   const LEVEL_MIN = [0, 30, 80, 150, 250, 400];
   const LEVEL_MIX = [ // [hard, expert] の割合
@@ -221,8 +223,8 @@
 
   function newGame() {
     return {
-      t: 0, score: 0, lives: MAX_LIVES, combo: 0, maxCombo: 0, tapped: 0, goldTapped: [], allTapped: [],
-      cards: [], fx: [], texts: [], rings: [], spawnTimer: 0.4, rank: 0, banner: null, shake: 0, flash: 0,
+      t: 0, score: RANK_MIN[START_RANK], lives: MAX_LIVES, combo: 0, maxCombo: 0, tapped: 0, goldTapped: [], allTapped: [],
+      cards: [], fx: [], texts: [], rings: [], spawnTimer: 0.4, rank: START_RANK, banner: null, shake: 0, flash: 0,
       overReason: '', endTimer: 0, completed: false, paused: false, level: levelOf(store.virtue),
     };
   }
@@ -404,7 +406,13 @@
           g.lives--;
           g.combo = 0;
           sfx.miss();
-          g.texts.push({ x: Math.min(W - 90, Math.max(90, c.x)), y: H - 40, text: `${t('missed')}: ${c.text}`, color: '#b9bcff', life: 1, max: 1, size: 16 });
+          g.score = Math.max(0, g.score - MISS_PENALTY);
+          g.texts.push({ x: Math.min(W - 90, Math.max(90, c.x)), y: H - 40, text: `${t('missed')}: ${c.text}  -${MISS_PENALTY}`, color: '#b9bcff', life: 1.2, max: 1.2, size: 16 });
+          const nr = rankIndex(g.score);
+          if (nr < g.rank) {
+            g.rank = nr;
+            g.banner = { text: `${t('rankDown')}  ${rankLabel(nr)}`, life: 1.4, max: 1.4, down: true };
+          }
           if (g.lives <= 0) { endGame('over', t('missedTooMany')); return; }
         }
       }
@@ -635,7 +643,7 @@
           ctx.fillRect(0, H / 2 - 28, W, 56);
           fitFont(b.text, W - 30, 26, 14, SANS); ctx.fillStyle = '#fff';
         } else {
-          ctx.fillStyle = 'rgba(232,121,44,.9)';
+          ctx.fillStyle = b.down ? 'rgba(60,60,110,.9)' : 'rgba(232,121,44,.9)';
           ctx.fillRect(0, H / 2 - 40, W, 80);
           fitFont(b.text, W - 30, 32, 16, /[\u4e00-\u9fff]/.test(b.text) ? SERIF : SANS); ctx.fillStyle = '#fff6d0';
         }
@@ -697,7 +705,7 @@
 
   function startGame() {
     g = newGame();
-    skyT = 0;
+    skyT = START_RANK;
     state = 'play';
     titleEl.classList.add('hidden');
     resultEl.classList.add('hidden');

@@ -57,6 +57,8 @@
     howControl: '手機用手指點擊，電腦用滑鼠點擊。',
     howRanks: '收集越多運氣，運勢等級越高，背景也會從黎明漸漸亮成金色的早晨。',
     back: '回到遊戲',
+    rankDown: "運氣下降…",
+    howStart: "從「{start}」開始。錯過正面的話語，運氣就會下降，甚至可能掉到「{a}」或「{b}」。",
     shareComplete: '我完成了3分鐘練習，獲得了幸運卡！',
     cardNo: 'No.{n}',
     cardProgress: '收藏 {n}/30',

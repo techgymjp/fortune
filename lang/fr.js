@@ -67,6 +67,8 @@
     howLevel: 'Plus ta vertu grandit, plus ton niveau de mots monte, et des mots plus rares et difficiles apparaissent.',
     copyResult: 'Copier le résultat',
     shareCard: 'Partager la carte',
+    rankDown: "La chance baisse…",
+    howStart: "Tu commences à « {start} ». Si tu laisses passer des mots positifs, ta chance baisse et peut tomber à « {a} » ou « {b} ».",
     shareComplete: "J'ai réussi l'exercice de 3 minutes et reçu une Carte Chance !",
   },
   ranks: [

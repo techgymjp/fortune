@@ -67,6 +67,8 @@
     howLevel: 'Je mehr Tugend du sammelst, desto höher deine Wortstufe – und schwierigere, seltenere Wörter tauchen auf.',
     copyResult: 'Ergebnis kopieren',
     shareCard: 'Kartenbild teilen',
+    rankDown: "Glück sinkt …",
+    howStart: "Du startest bei „{start}“. Verpasst du positive Wörter, sinkt dein Glück – bis zu „{a}“ oder „{b}“.",
     shareComplete: 'Ich habe die 3-Minuten-Übung geschafft und eine Glückskarte bekommen!',
   },
   ranks: [

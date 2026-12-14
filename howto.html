@@ -35,6 +35,7 @@
     <section>
       <h2 data-i18n="hRanks"></h2>
       <p data-i18n="howRanks"></p>
+      <p id="howStart"></p>
       <ol class="rank-list" id="rankList"></ol>
     </section>
 
@@ -97,6 +98,8 @@
         li.appendChild(b);
         ol.appendChild(li);
       });
+      const nm = (i) => p.ranks[i].sub || RANK_NAMES[i];
+      document.getElementById('howStart').textContent = I18N.t('howStart', { start: nm(2), a: nm(1), b: nm(0) });
       document.getElementById('backLink').href = 'index.html?lang=' + encodeURIComponent(I18N.lang);
     }
     document.addEventListener('langchange', render);

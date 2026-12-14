@@ -57,6 +57,8 @@
     howControl: '스마트폰은 손가락으로 탭, PC는 마우스로 클릭.',
     howRanks: '운을 모을수록 운세 등급이 오르고, 배경이 밤에서 황금빛 아침으로 밝아져요.',
     back: '게임으로 돌아가기',
+    rankDown: "운이 떨어졌어요…",
+    howStart: "시작은 “{start}”. 긍정적인 말을 놓치면 운이 떨어져 “{a}”나 “{b}”까지 내려갈 수 있어요.",
     shareComplete: '3분 연습을 완료하고 행운 카드를 받았어요!',
     cardNo: 'No.{n}',
     cardProgress: '컬렉션 {n}/30',

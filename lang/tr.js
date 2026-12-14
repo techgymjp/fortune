@@ -57,6 +57,8 @@
     howControl: 'Telefonda parmağınla dokun, bilgisayarda fareyle tıkla.',
     howRanks: 'Ne kadar şans toplarsan talih seviyen o kadar yükselir; gökyüzü geceden altın bir sabaha doğru aydınlanır.',
     back: 'Oyuna dön',
+    rankDown: "Şans düşüyor…",
+    howStart: "“{start}” ile başlarsın. Olumlu kelimeleri kaçırırsan şansın düşer; “{a}” ya da “{b}” seviyesine inebilirsin.",
     shareComplete: '3 dakikalık egzersizi tamamladım ve bir Şans Kartı kazandım!',
     cardNo: 'No. {n}',
     cardProgress: 'Koleksiyon {n}/30',

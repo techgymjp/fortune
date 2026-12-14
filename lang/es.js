@@ -67,6 +67,8 @@
     howLevel: 'Cuanta más virtud acumules, más sube tu nivel de palabras y aparecen palabras más difíciles y raras.',
     copyResult: 'Copiar resultado',
     shareCard: 'Compartir imagen',
+    rankDown: "Suerte en baja…",
+    howStart: "Empiezas en «{start}». Si dejas pasar palabras positivas, tu suerte baja y puedes caer a «{a}» o «{b}».",
     shareComplete: '¡Completé el ejercicio de 3 minutos y recibí una Carta de la Suerte!',
   },
   ranks: [

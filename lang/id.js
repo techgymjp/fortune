@@ -57,6 +57,8 @@
     howControl: 'Ketuk dengan jari di ponsel, atau klik dengan mouse.',
     howRanks: 'Makin banyak hoki terkumpul, makin tinggi peringkat nasibmu, dan langit berubah dari malam menjadi pagi keemasan.',
     back: 'Kembali ke permainan',
+    rankDown: "Hoki turun…",
+    howStart: "Kamu mulai dari “{start}”. Jika melewatkan kata positif, hokimu turun dan bisa jatuh ke “{a}” atau “{b}”.",
     shareComplete: 'Aku menyelesaikan latihan 3 menit dan mendapat Kartu Hoki!',
     cardNo: 'Kartu No.{n}',
     cardProgress: 'Koleksi {n}/30',

@@ -57,6 +57,8 @@
     howControl: 'Chạm bằng ngón tay trên điện thoại, hoặc nhấp chuột trên máy tính.',
     howRanks: 'Càng gom nhiều vận may, bậc vận số càng cao, bầu trời sáng dần từ đêm tối đến buổi sáng vàng rực.',
     back: 'Quay lại trò chơi',
+    rankDown: "Vận may giảm…",
+    howStart: "Bạn bắt đầu từ “{start}”. Nếu bỏ lỡ từ tích cực, vận may sẽ giảm và có thể rơi xuống “{a}” hoặc “{b}”.",
     shareComplete: 'Mình đã hoàn thành bài tập 3 phút và nhận được Thẻ May Mắn!',
     cardNo: 'Số {n}',
     cardProgress: 'Bộ sưu tập {n}/30',

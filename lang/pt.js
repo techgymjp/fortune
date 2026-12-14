@@ -67,6 +67,8 @@
     howLevel: 'Quanto mais virtude você acumula, mais sobe seu nível de palavras, e palavras mais difíceis e raras começam a aparecer.',
     copyResult: 'Copiar resultado',
     shareCard: 'Compartilhar imagem',
+    rankDown: "Sorte em queda…",
+    howStart: "Você começa em “{start}”. Se deixar passar palavras positivas, sua sorte cai e pode chegar a “{a}” ou “{b}”.",
     shareComplete: 'Concluí o exercício de 3 minutos e ganhei um Cartão da Sorte!',
   },
   ranks: [
