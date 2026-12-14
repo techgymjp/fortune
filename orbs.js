@@ -52,23 +52,25 @@
 
     // 外側の光
     const glow = x.createRadialGradient(0, 0, R * 0.9, 0, 0, R + pad);
-    glow.addColorStop(0, tone(base, 0.3, opts.gold ? 0.55 : 0.35));
+    glow.addColorStop(0, tone(base, 0.3, opts.gold ? 0.4 : 0.22));
     glow.addColorStop(1, tone(base, 0.3, 0));
     x.fillStyle = glow;
     x.beginPath(); x.arc(0, 0, R + pad, 0, Math.PI * 2); x.fill();
 
-    // ガラスの本体
-    const body = x.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.05, 0, 0, R);
-    body.addColorStop(0, tone(base, 0.6, 0.95));
-    body.addColorStop(0.5, tone(base, 0, 0.78));
-    body.addColorStop(0.85, tone(base, -0.35, 0.85));
-    body.addColorStop(1, tone(base, -0.6, 0.95));
+    // ガラスの本体：透き通っていて、後ろの地球や星が見える。
+    // 本物のガラスのように、真ん中は薄く、ふちほど色が濃く見える
+    const body = x.createRadialGradient(0, 0, 0, 0, 0, R);
+    body.addColorStop(0, tone(base, 0.35, opts.gold ? 0.2 : 0.12));
+    body.addColorStop(0.55, tone(base, 0.15, opts.gold ? 0.26 : 0.18));
+    body.addColorStop(0.82, tone(base, 0, 0.42));
+    body.addColorStop(0.95, tone(base, -0.25, 0.7));
+    body.addColorStop(1, tone(base, -0.4, 0.85));
     x.fillStyle = body;
     x.beginPath(); x.arc(0, 0, R, 0, Math.PI * 2); x.fill();
 
     // 光の屈折（下側が明るく見える）
     const caustic = x.createRadialGradient(R * 0.2, R * 0.45, 0, R * 0.2, R * 0.45, R * 0.6);
-    caustic.addColorStop(0, tone(base, 0.75, 0.75));
+    caustic.addColorStop(0, tone(base, 0.75, 0.45));
     caustic.addColorStop(1, tone(base, 0.75, 0));
     x.fillStyle = caustic;
     x.beginPath(); x.arc(0, 0, R, 0, Math.PI * 2); x.fill();

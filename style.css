@@ -152,6 +152,13 @@ a.btn { display: inline-block; text-decoration: none; }
 .sns.fb { background: #1877f2; font-size: 20px; font-family: Arial, sans-serif; }
 .sns.copy { background: #444; font-size: 13px; }
 
+/* タイトル：衛星から見た地球がそのまま見えるように、文字は上に寄せて背景を透かす */
+#title { background: linear-gradient(180deg, rgba(1, 2, 10, .55), rgba(1, 2, 10, 0) 55%); justify-content: flex-start; padding-top: 6%; }
+#title .panel { background: none; border: none; backdrop-filter: none; padding: 8px 18px; }
+#title .lang-row { position: absolute; top: 12px; left: 12px; right: auto; }
+#title .records div { background: rgba(6, 10, 30, .45); backdrop-filter: blur(4px); }
+#title .btn.ghost { background: rgba(6, 10, 30, .35); }
+
 /* 遊び方ページ */
 html.page { overflow: auto; height: auto; }
 body.page { overflow: auto; height: auto; min-height: 100%; background: linear-gradient(180deg, #14102a, #2a2350); }

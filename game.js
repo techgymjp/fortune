@@ -92,7 +92,7 @@
         ac = new (window.AudioContext || window.webkitAudioContext)();
         if (ac.state !== 'running') ac.resume().catch(() => {});
         master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
-        bgmGain = ac.createGain(); bgmGain.gain.value = 0.55; bgmGain.connect(master);
+        bgmGain = ac.createGain(); bgmGain.gain.value = 0.7; bgmGain.connect(master);
         sfxGain = ac.createGain(); sfxGain.gain.value = 0.8; sfxGain.connect(master);
         noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate);
         const d = noiseBuf.getChannelData(0);
@@ -119,54 +119,134 @@
     // 鈴のような明るいベル音
     const BELL = [[1, 1], [2, 0.5], [3, 0.25], [4.2, 0.12]];
     function bell(midi, time, dur = 0.6, vol = 0.16) { note(midi, time, dur, { partials: BELL, vol }); }
-    function hat(time, vol = 0.05) {
-      const s = ac.createBufferSource(); s.buffer = noiseBuf;
-      const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
-      const g = ac.createGain(); g.gain.setValueAtTime(vol, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.05);
-      s.connect(f).connect(g).connect(bgmGain); s.start(time); s.stop(time + 0.06);
-    }
 
-    // ----- BGM：明るいペンタトニックのループ（I-V-vi-IV） -----
+    // ----- BGM：宇宙の神秘を感じる、ゆったりとした響き -----
+    // リディア旋法（明るく浮遊感のある音階）の和音を、長い残響の中でゆっくり移ろわせる。
     const PENTA = [0, 2, 4, 7, 9];
-    const CHORDS = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]]; // C G Am F
-    const BASS = [36, 43, 45, 41];
-    let bgm = null;
-    function makeMelody() {
-      // 4小節×8分音符のモチーフを作り、繰り返して覚えやすくする
-      const steps = [];
-      let deg = 7;
-      for (let i = 0; i < 32; i++) {
-        if (i % 8 === 7 || Math.random() < 0.18) { steps.push(null); continue; }
-        deg = Math.max(3, Math.min(12, deg + pick([-2, -1, -1, 0, 1, 1, 2])));
-        const oct = Math.floor(deg / 5), p = PENTA[deg % 5];
-        steps.push(60 + oct * 12 + p);
+    const LYDIAN = [0, 2, 4, 6, 7, 9, 11];
+    // [低音, 和音]：Cmaj7(#11) → Am9 → Fmaj7(#11) → Gadd9/E のように漂う
+    const PROG = [
+      [36, [55, 59, 64, 66]],
+      [33, [55, 60, 64, 71]],
+      [29, [57, 60, 64, 71]],
+      [28, [55, 59, 62, 69]],
+    ];
+    const STEPS_PER_CHORD = 16; // 8分音符16個（約7秒）で和音が変わる
+    let bgm = null, verb = null;
+    function makeVerb() {
+      // 長い残響（宇宙の広がり）：ノイズを減衰させたインパルス応答
+      const len = Math.floor(ac.sampleRate * 5.5), ir = ac.createBuffer(2, len, ac.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
       }
-      return steps;
+      const cv = ac.createConvolver(); cv.buffer = ir;
+      const wet = ac.createGain(); wet.gain.value = 0.85;
+      cv.connect(wet).connect(bgmGain);
+      return cv;
     }
     function startBgm() {
       if (!init() || bgm) return;
-      bgm = { next: ac.currentTime + 0.1, step: 0, melody: makeMelody(), tempo: 1, timer: null };
+      if (!verb) verb = makeVerb();
+      // BGM ごとの出口（止めるときにふわっと消す）
+      const bus = ac.createGain(); bus.gain.setValueAtTime(0.0001, ac.currentTime); bus.gain.exponentialRampToValueAtTime(1, ac.currentTime + 2.5);
+      const dry = ac.createGain(); dry.gain.value = 0.55;
+      bus.connect(dry).connect(bgmGain); bus.connect(verb);
+      // こだま（ベルの音が遠くで返ってくる）
+      const delay = ac.createDelay(2); delay.delayTime.value = 0.62;
+      const fb = ac.createGain(); fb.gain.value = 0.42;
+      const dtone = ac.createBiquadFilter(); dtone.type = 'lowpass'; dtone.frequency.value = 2600;
+      delay.connect(dtone).connect(fb).connect(delay); dtone.connect(verb);
+      const echo = ac.createGain(); echo.gain.value = 0.5; echo.connect(delay);
+      // 和音のやわらかい響き（ゆっくり開いたり閉じたりするフィルター）
+      const padF = ac.createBiquadFilter(); padF.type = 'lowpass'; padF.frequency.value = 900; padF.Q.value = 0.7;
+      const lfo = ac.createOscillator(), lfoG = ac.createGain();
+      lfo.frequency.value = 0.05; lfoG.gain.value = 500; lfo.connect(lfoG).connect(padF.frequency); lfo.start();
+      padF.connect(bus);
+      // 宇宙の風（かすかなノイズ）
+      const wind = ac.createBufferSource(); wind.buffer = windBuf(); wind.loop = true;
+      const wf = ac.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 700; wf.Q.value = 1.2;
+      const wl = ac.createOscillator(), wlg = ac.createGain(); wl.frequency.value = 0.07; wlg.gain.value = 450;
+      wl.connect(wlg).connect(wf.frequency); wl.start();
+      const wg = ac.createGain(); wg.gain.value = 0.07;
+      wind.connect(wf).connect(wg).connect(bus); wind.start();
+      bgm = { next: ac.currentTime + 0.2, step: 0, tempo: 1, timer: null, bus, echo, padF, nodes: [lfo, wl, wind], last: 76 };
       bgm.timer = setInterval(scheduleBgm, 50);
+    }
+    let wbuf = null;
+    function windBuf() {
+      if (wbuf) return wbuf;
+      wbuf = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate);
+      const d = wbuf.getChannelData(0);
+      let b = 0;
+      for (let i = 0; i < d.length; i++) { b = b * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = b * 6; }
+      return wbuf;
+    }
+    // ゆっくり立ち上がって消える和音の1音
+    function padNote(midi, time, dur, vol) {
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(vol, time + dur * 0.35);
+      g.gain.setValueAtTime(vol, time + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      g.connect(bgm.padF);
+      for (const det of [-7, 6]) {
+        const o = ac.createOscillator(); o.type = 'sawtooth';
+        o.frequency.value = hz(midi); o.detune.value = det;
+        o.connect(g); o.start(time); o.stop(time + dur + 0.1);
+      }
+    }
+    // 澄んだ鉄琴のような音（こだまに送る）
+    const CELESTA = [[1, 1], [3.01, 0.18], [5.4, 0.06]];
+    function chime(midi, time, vol) {
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(vol, time + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 3.2);
+      g.connect(bgm.bus); g.connect(bgm.echo);
+      CELESTA.forEach(([mul, amp]) => {
+        const o = ac.createOscillator(); o.frequency.value = hz(midi) * mul;
+        const pg = ac.createGain(); pg.gain.value = amp;
+        o.connect(pg).connect(g); o.start(time); o.stop(time + 3.3);
+      });
     }
     function scheduleBgm() {
       if (!bgm) return;
-      const eighth = 60 / (118 * bgm.tempo) / 2;
-      while (bgm.next < ac.currentTime + 0.25) {
-        const s = bgm.step, bar = Math.floor(s / 8) % 4, inBar = s % 8, tm = bgm.next;
-        if (inBar === 0) CHORDS[bar].forEach((m) => note(m, tm, eighth * 7.5, { type: 'triangle', vol: 0.05, dest: bgmGain, attack: 0.05 }));
-        if (inBar % 2 === 0) note(BASS[bar] + (inBar === 4 ? 12 : 0), tm, eighth * 1.8, { type: 'triangle', vol: 0.2, dest: bgmGain });
-        if (inBar % 2 === 1) hat(tm);
-        const m = bgm.melody[s % 32];
-        if (m) note(m + 12, tm, eighth * 1.6, { type: 'square', vol: 0.035, dest: bgmGain });
-        if (inBar === 0 && bar === 0 && Math.random() < 0.5) bell(84 + pick(PENTA), tm + eighth * 4, 0.8, 0.04);
+      const eighth = 60 / (68 * bgm.tempo) / 2;
+      while (bgm.next < ac.currentTime + 0.3) {
+        const s = bgm.step, ci = Math.floor(s / STEPS_PER_CHORD) % PROG.length, inC = s % STEPS_PER_CHORD, tm = bgm.next;
+        const [bass, chord] = PROG[ci];
+        const chordLen = eighth * STEPS_PER_CHORD;
+        if (inC === 0) {
+          chord.forEach((m) => padNote(m, tm, chordLen * 1.35, 0.05));
+          // 深い低音
+          note(bass, tm, chordLen * 1.2, { type: 'sine', vol: 0.34, dest: bgm.bus, attack: 1.2 });
+          note(bass + 12, tm, chordLen * 1.1, { type: 'sine', vol: 0.1, dest: bgm.bus, attack: 1.6 });
+        }
+        // きらめく音を、まばらに。終盤は少しだけ増える
+        const prob = (inC % 2 === 0 ? 0.42 : 0.14) * (bgm.tempo > 1 ? 1.5 : 1);
+        if (Math.random() < prob) {
+          // 前の音の近くを漂う（リディア音階）
+          const cand = [];
+          for (let o = 72; o <= 96; o += 12) LYDIAN.forEach((p) => { const m = o + p; if (Math.abs(m - bgm.last) <= 7 && m !== bgm.last) cand.push(m); });
+          const m = pick(cand.length ? cand : [76, 79, 83]);
+          bgm.last = m;
+          chime(m, tm, 0.1 + Math.random() * 0.06);
+        }
+        // ときどき、はるか上で星がまたたくような高い音
+        if (inC === 8 && Math.random() < 0.35) chime(pick(chord) + 36, tm, 0.04);
         bgm.step++;
-        if (bgm.step % 64 === 0) bgm.melody = makeMelody();
         bgm.next += eighth;
       }
     }
     function stopBgm() {
       if (!bgm) return;
       clearInterval(bgm.timer);
+      const b = bgm, t = ac.currentTime;
+      b.bus.gain.cancelScheduledValues(t);
+      b.bus.gain.setValueAtTime(Math.max(0.0001, b.bus.gain.value), t);
+      b.bus.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+      setTimeout(() => { b.nodes.forEach((n) => { try { n.stop(); } catch (e) { /* 停止済み */ } }); try { b.bus.disconnect(); } catch (e) { /* 無視 */ } }, 1500);
       bgm = null;
     }
     function setTempo(x) { if (bgm) bgm.tempo = x; }
@@ -455,7 +535,7 @@
 
   // ===== 更新 =====
   function update(dt) {
-    updateOrbit(dt, state === 'play' && !(g && g.paused));
+    updateOrbit(dt, (state === 'play' && !(g && g.paused)) || state === 'title'); // タイトル画面でも衛星は周回している
     if (!g) return;
     g.fx = g.fx.filter((f) => {
       f.life -= dt;
