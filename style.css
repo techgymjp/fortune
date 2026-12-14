@@ -23,7 +23,7 @@ canvas { display: block; touch-action: none; border-radius: 12px; box-shadow: 0 
 
 .overlay {
   position: absolute; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; padding: 16px;
+  align-items: center; justify-content: center; justify-content: safe center; padding: 16px;
   background: rgba(4, 6, 20, .35); overflow-y: auto;
 }
 .panel {
@@ -203,3 +203,26 @@ body.page { overflow: auto; height: auto; min-height: 100%; background: linear-g
   gap: 14px; padding: 16px; background: rgba(2, 4, 16, .92);
 }
 .coll-view img { max-width: min(320px, 80%); max-height: 70%; border-radius: 12px; box-shadow: 0 0 30px rgba(244, 201, 93, .35); }
+
+/* 結果画面が画面より長いとき、上が切れずにスクロールで見られるように */
+#result > .result-wrap, #result > .draw-stage { margin: auto 0; }
+/* スマホを横にしたとき：縦で遊ぶよう案内する */
+#rotateHint { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  #rotateHint {
+    display: flex; position: fixed; inset: 0; z-index: 50; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; background: #01020a; color: #fff; font-size: 18px; text-align: center; padding: 20px;
+  }
+  #rotateHint .icon { font-size: 48px; animation: rot 2s ease-in-out infinite; }
+}
+@keyframes rot { 0%, 30% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
+
+/* タイトル下のバージョン・プライバシーポリシー・広告の設定 */
+.legal { margin: 14px 0 0; font-size: 11px; color: #aab; }
+.legal a { color: #ccd; }
+.legal #buildInfo:not(:empty) { margin-right: 6px; }
+/* アプリでバナー広告が出ているときは、下にバナーの分の余白をとる */
+body.banner .overlay { padding-bottom: 66px; }
+#pause, #cont { background: rgba(2, 4, 16, .7); z-index: 20; }
+#pause h2, #cont h2 { margin: 0 0 12px; color: var(--gold); font-family: var(--mincho); }
+#pause .buttons, #cont .buttons { display: flex; flex-direction: column; gap: 10px; align-items: center; }

@@ -6,6 +6,10 @@
   const MAX_LIVES = 5;
   const HUD_H = 100;
   const SK = 'unki-wo-ageru-';
+  // Android アプリ(Capacitor)で動いているか。Web 版では Capacitor がないので何もしない
+  const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const plugin = (name) => (NATIVE && window.Capacitor.Plugins ? window.Capacitor.Plugins[name] : null);
+  const SHARE_URL = 'https://techgymjp.github.io/fortune/'; // シェアに付ける URL（アプリでも Web 版へ）
   const RANK_NAMES = ['大凶', '凶', '末吉', '小吉', '吉', '中吉', '大吉', '超大吉'];
   const RANK_MIN = [0, 150, 400, 800, 1300, 2000, 3000, 4200];
   const START_RANK = 2; // 末吉からスタート
@@ -334,9 +338,13 @@
       localStorage.setItem(SK + 'muted', m ? '1' : '0');
       if (master) master.gain.value = m ? 0 : 0.9;
     }
-    return { init, startBgm, stopBgm, setTempo, sfx, setMuted, get muted() { return muted; }, get state() { return ac ? ac.state : 'none'; }, get playing() { return !!bgm; } };
+    // 広告の表示中などに音を止める・戻す
+    function suspend() { if (ac && ac.state === 'running') ac.suspend(); }
+    function resume() { if (ac && ac.state === 'suspended') ac.resume(); }
+    return { init, startBgm, stopBgm, setTempo, sfx, setMuted, suspend, resume, get muted() { return muted; }, get state() { return ac ? ac.state : 'none'; }, get playing() { return !!bgm; } };
   })();
   const sfx = Sound.sfx;
+  window.Sound = Sound; // 広告（ads.js）が音を止めるのに使う
   $('muteBtn').textContent = Sound.muted ? '🔇' : '🔊';
   // 最初に画面に触れたときから、タイトル画面でもBGMを流す
   const firstTouch = () => {
@@ -692,7 +700,14 @@
       g.cards.forEach((c) => { if (!c.hit) { c.sinkV = (c.sinkV || 0) + dt * 60; c.sink = (c.sink || 0) + c.sinkV * dt; c.fade = Math.max(0, 1 - g.overT / 2.4); } });
     }
     if (state === 'over' || state === 'complete') {
+      if (cont.active) { updateContinue(dt); return; }
+      const before = g.endTimer;
       g.endTimer -= dt;
+      // ゲームオーバーの演出を見届けたころに「広告を見て続ける」を出す（アプリのみ）
+      if (state === 'over' && before > g.endTimer && 3.6 - g.endTimer >= CONT_DELAY && !g.offered) {
+        g.offered = true;
+        if (maybeOfferContinue()) return;
+      }
       if (g.endTimer <= 0) showResult();
       return;
     }
@@ -1242,8 +1257,9 @@
     ctx.fillText(lifeStr, W - 60, by + 22);
 
     // 衛星の現在地
-    ctx.textAlign = 'left'; ctx.font = FONT(10); ctx.fillStyle = 'rgba(200,225,255,.75)';
-    if (lastFrame) ctx.fillText(`🛰 ${orbitPosition(lastFrame)}`, 12, H - 12);
+    // 衛星の位置は一番下に小さく（コンボの表示と重ならないように）
+    ctx.textAlign = 'left'; ctx.font = FONT(9); ctx.fillStyle = 'rgba(200,225,255,.6)';
+    if (lastFrame) ctx.fillText(`🛰 ${orbitPosition(lastFrame)}`, 10, H - 5);
 
     // 3分間の進行バー
     ctx.fillStyle = 'rgba(255,255,255,.15)';
@@ -1255,7 +1271,7 @@
       ctx.textAlign = 'center';
       ctx.font = FONT(18); ctx.fillStyle = '#ffe27a';
       const mult = comboMult();
-      ctx.fillText(`${t('combo', { n: g.combo })}${mult > 1 ? `  ×${mult}` : ''}`, W / 2, H - 16);
+      ctx.fillText(`${t('combo', { n: g.combo })}${mult > 1 ? `  ×${mult}` : ''}`, W / 2, H - 22);
     }
   }
 
@@ -1374,7 +1390,7 @@
     if (g.notes.length > 3) g.notes.shift();
   }
   function drawNotes() {
-    let y = H - 40;
+    let y = H - 56;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (let i = g.notes.length - 1; i >= 0; i--) {
@@ -1451,7 +1467,7 @@
         ctx.strokeText(g.overReason, W / 2, H / 2 + 20);
         ctx.fillText(g.overReason, W / 2, H / 2 + 20);
       }
-      if (g.paused && state === 'play') {
+      if (g.paused && state === 'play' && !NATIVE) {
         ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, W, H);
         ctx.font = FONT(24); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
         ctx.fillText(t('paused'), W / 2, H / 2);
@@ -1467,11 +1483,20 @@
     last = now;
     update(dt);
     draw(now / 1000);
+    updateBanner();
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 
   document.addEventListener('visibilitychange', () => {
+    if (NATIVE) {
+      // アプリ：裏に回ったらポーズ画面にして音を止める（戻ってきたら「再開」で続ける）
+      if (document.hidden) {
+        if (g && state === 'play') pauseGame();
+        Sound.suspend();
+      } else if (!Ads.showing) Sound.resume();
+      return;
+    }
     if (g && state === 'play') {
       g.paused = document.hidden;
       if (document.hidden) Sound.stopBgm(); else Sound.startBgm();
@@ -1487,6 +1512,7 @@
     $('titleLevel').textContent = levelOf(store.virtue);
     $('titleCards').textContent = `${store.cards.count}/${LUCKY_CARDS.total}`;
     $('howtoLink').href = `howto.html?lang=${encodeURIComponent(I18N.lang)}`;
+    $('privacyLink').href = t('privacyUrl');
   }
 
   function startGame() {
@@ -1537,6 +1563,10 @@
     $('virtueGain').classList.toggle('hidden', !g.completed);
     $('cardSection').classList.toggle('hidden', !g.completed);
     lastShare = t('shareText', { rank: rankLabel(r), score });
+    if (g.continues) {
+      $('stats').textContent += `\n${t('retries', { n: g.continues })}`;
+      lastShare += ` (${t('retries', { n: g.continues })})`;
+    }
     if (g.completed) {
       const gain = 1; // クリア1回につき徳+1
       const before = levelOf(store.virtue);
@@ -1578,8 +1608,10 @@
     });
     $('cardImg').src = url;
     $('cardImg').alt = I18N.pack.cards[num - 1];
+    // web-only:start
     $('saveCard').href = url;
-    $('saveCard').download = `lucky-card-${String(num).padStart(2, '0')}.png`;
+    $('saveCard').download = cardName(num);
+    // web-only:end
   }
 
   function toast(msg) {
@@ -1590,32 +1622,47 @@
     toast.timer = setTimeout(() => el.classList.add('hidden'), 2000);
   }
   // ===== シェア =====
-  const shareUrl = () => location.href.split('#')[0].split('?')[0];
+  const shareUrl = () => (NATIVE ? SHARE_URL : location.href.split('#')[0].split('?')[0]);
   function openShare(u) { window.open(u, '_blank', 'noopener,width=600,height=500'); }
   $('shareBtn').addEventListener('click', async () => {
+    const nativeShare = plugin('Share');
+    if (nativeShare) {
+      try { await nativeShare.share({ title: t('appTitle'), text: lastShare, url: shareUrl(), dialogTitle: t('share') }); } catch (e) { /* キャンセル */ }
+      return;
+    }
     if (navigator.share) {
       try { await navigator.share({ title: t('appTitle'), text: lastShare, url: shareUrl() }); } catch (e) { /* キャンセル */ }
     } else copyResult();
   });
+  // web-only:start
   $('shareX').addEventListener('click', () => openShare(`https://twitter.com/intent/tweet?text=${encodeURIComponent(lastShare)}&url=${encodeURIComponent(shareUrl())}&hashtags=${encodeURIComponent('運気を上げる')}`));
   $('shareLine').addEventListener('click', () => openShare(`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl())}&text=${encodeURIComponent(lastShare)}`));
   $('shareFb').addEventListener('click', () => openShare(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl())}`));
   $('copyBtn').addEventListener('click', copyResult);
+  // web-only:end
   async function copyResult() {
     try { await navigator.clipboard.writeText(`${lastShare}\n${shareUrl()}`); toast(t('copied')); } catch (e) { toast(t('copyFailed')); }
   }
-  // カード画像そのものをシェア（対応端末のみ）
-  $('shareCardBtn').addEventListener('click', async () => {
+  // カード画像そのものをシェア。アプリでは画像を一時ファイルにして Android の共有メニューを出す（保存先も選べる）
+  async function shareImage(url, name, text) {
     try {
-      const blob = await (await fetch($('cardImg').src)).blob();
-      const file = new File([blob], $('saveCard').download, { type: 'image/png' });
+      const fsys = plugin('Filesystem'), nativeShare = plugin('Share');
+      if (fsys && nativeShare) {
+        const r = await fsys.writeFile({ path: name, data: url.split(',')[1], directory: 'CACHE' });
+        await nativeShare.share({ title: t('appTitle'), text, files: [r.uri], dialogTitle: t('shareCard') });
+        return;
+      }
+      const blob = await (await fetch(url)).blob();
+      const file = new File([blob], name, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: t('appTitle'), text: `${lastShare} ${shareUrl()}` });
+        await navigator.share({ files: [file], title: t('appTitle'), text });
       } else {
-        $('saveCard').click();
+        const a = document.createElement('a'); a.href = url; a.download = name; a.click();
       }
     } catch (e) { /* キャンセル */ }
-  });
+  }
+  const cardName = (n) => `lucky-card-${String(n).padStart(2, '0')}.png`;
+  $('shareCardBtn').addEventListener('click', () => shareImage($('cardImg').src, cardName(shownCard), `${lastShare} ${shareUrl()}`));
 
   // ===== コレクション（集めたラッキーカード）=====
   const collEl = $('collection');
@@ -1652,12 +1699,17 @@
     collEl.classList.remove('hidden');
     collEl.scrollTop = 0;
   }
+  let collShown = 1;
+  $('collShare').addEventListener('click', () => shareImage(cardUrl(collShown), cardName(collShown), `${t('appTitle')} ${shareUrl()}`));
   function viewCard(n) {
     const url = cardUrl(n);
     $('collImg').src = url;
     $('collImg').alt = I18N.pack.cards[n - 1];
+    collShown = n;
+    // web-only:start
     $('collSave').href = url;
-    $('collSave').download = `lucky-card-${String(n).padStart(2, '0')}.png`;
+    $('collSave').download = cardName(n);
+    // web-only:end
     $('collView').classList.remove('hidden');
   }
   function closeCollection() {
@@ -1668,17 +1720,117 @@
   $('collClose').addEventListener('click', closeCollection);
   $('collBack').addEventListener('click', () => $('collView').classList.add('hidden'));
 
-  $('startBtn').addEventListener('click', startGame);
-  $('retryBtn').addEventListener('click', startGame);
-  $('titleBtn').addEventListener('click', () => {
+  // ---------- 全画面広告（アプリのみ） ----------
+  // 「プレイを始める」「タイトルへ戻る」「ポーズからの再開」「もう一度」のたびに毎回出す
+  let adBusy = false;
+  async function withInterstitial(next) {
+    if (adBusy) return;
+    if (Ads.available) {
+      adBusy = true;
+      await Ads.showInterstitial(3000);
+      adBusy = false;
+    }
+    next();
+  }
+  $('startBtn').addEventListener('click', () => { Sound.init(); withInterstitial(startGame); });
+  $('retryBtn').addEventListener('click', () => withInterstitial(startGame));
+  $('titleBtn').addEventListener('click', () => withInterstitial(goTitle));
+  function goTitle() {
+    $('pause').classList.add('hidden');
+    closeContinue();
     state = 'title'; g = null; skyT = START_RANK;
     resultEl.classList.add('hidden');
     titleEl.classList.remove('hidden');
     refreshTitle();
-  });
+    if (!Sound.playing && !document.hidden) Sound.startBgm();
+  }
   window.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && state === 'title' && collEl.classList.contains('hidden')) { e.preventDefault(); startGame(); }
+    if ((e.key === 'Enter' || e.key === ' ') && state === 'title' && collEl.classList.contains('hidden') && !adBusy) { e.preventDefault(); startGame(); }
   });
+
+  // ---------- ポーズ（アプリ：戻るボタン・アプリの切り替え） ----------
+  function pauseGame() {
+    if (!g || state !== 'play' || g.paused) return;
+    g.paused = true;
+    Sound.stopBgm();
+    $('pause').classList.remove('hidden');
+  }
+  function resumeGame() {
+    withInterstitial(() => {
+      $('pause').classList.add('hidden');
+      if (g && state === 'play' && g.paused) { g.paused = false; Sound.startBgm(); }
+    });
+  }
+  $('pauseResume').addEventListener('click', resumeGame);
+  $('pauseTitle').addEventListener('click', () => withInterstitial(goTitle));
+
+  // ---------- リワード広告：ゲームオーバーから続ける（アプリのみ・1ゲーム3回まで） ----------
+  // 悪い言葉に触れた・見逃しすぎたときに、悲しい演出を見届けてから「広告を見て続ける」を出す。数秒で自動的に閉じて結果へ進む
+  const CONT_DELAY = 2.6, CONT_WAIT = 6, CONT_MAX = 3;
+  const cont = { active: false, busy: false, t: 0 };
+  function maybeOfferContinue() {
+    if (!Ads.canReward || !g || (g.continues || 0) >= CONT_MAX) return false;
+    Object.assign(cont, { active: true, busy: false, t: CONT_WAIT });
+    $('contWatch').disabled = false;
+    $('contWatch').textContent = t('contWatch');
+    $('contNote').textContent = t('contNote', { n: CONT_MAX });
+    $('cont').classList.remove('hidden');
+    return true;
+  }
+  function closeContinue() {
+    cont.active = false;
+    $('cont').classList.add('hidden');
+  }
+  function updateContinue(dt) {
+    if (!cont.active || cont.busy) return;
+    cont.t -= dt;
+    $('contNext').textContent = t('contNext', { s: Math.max(0, Math.ceil(cont.t)) });
+    if (cont.t <= 0) { closeContinue(); if (state === 'over') showResult(); }
+  }
+  $('contNext').addEventListener('click', () => { if (cont.active && !cont.busy) { closeContinue(); if (state === 'over') showResult(); } });
+  $('contWatch').addEventListener('click', async () => {
+    if (!cont.active || cont.busy) return;
+    cont.busy = true;
+    $('contWatch').disabled = true;
+    $('contWatch').textContent = t('contLoading');
+    const result = await Ads.showRewarded();
+    if (result === 'unavailable') {
+      $('contNote').textContent = t('contFail');
+      setTimeout(() => { closeContinue(); if (state === 'over') showResult(); }, 2000);
+      return;
+    }
+    closeContinue();
+    if (result !== 'rewarded') { if (state === 'over') showResult(); return; }
+    // 続きから：画面の衛星を片づけ、ライフを1つ以上にして再開（運気・時間・コンボ以外の成績はそのまま）
+    g.continues = (g.continues || 0) + 1;
+    g.cards = []; g.queue = []; g.fx = []; g.overT = 0; g.shake = 0; g.flash = 0;
+    g.lives = Math.max(1, g.lives); g.combo = 0; g.overReason = ''; g.offered = false;
+    g.spawnTimer = 1.2;
+    state = 'play';
+    notify(t('continued'), 'up');
+    Sound.startBgm();
+  });
+
+  // Android の戻るボタン：プレイ中はポーズ（ポーズ中なら再開）、コレクションは閉じる、タイトル・結果画面ではアプリを終了
+  if (plugin('App')) {
+    plugin('App').addListener('backButton', () => {
+      if (adBusy || cont.busy) return;
+      if (!collEl.classList.contains('hidden')) {
+        if (!$('collView').classList.contains('hidden')) $('collView').classList.add('hidden'); else closeCollection();
+      } else if (state === 'play') { if (g.paused) resumeGame(); else pauseGame(); }
+      else if (state === 'title' || state === 'result') plugin('App').exitApp();
+    });
+  }
+
+  // ---------- バナー広告：タイトル・コレクション・ポーズ・結果画面だけ（プレイ中は出さない） ----------
+  function updateBanner() {
+    Ads.setBanner(!adBusy && (state === 'title' || state === 'result' || (state === 'play' && g && g.paused)));
+  }
+
+  // タイトル画面の下に、バージョン（アプリ版）・プライバシーポリシー・広告の設定（EU など）を出す
+  if (window.APP_VERSION && window.APP_VERSION !== 'dev') $('buildInfo').textContent = window.APP_VERSION;
+  Ads.initDone.then(() => { if (Ads.privacyOptionsRequired) $('adPrivacy').classList.remove('hidden'); });
+  $('adPrivacyLink').addEventListener('click', (e) => { e.preventDefault(); Ads.showPrivacyOptions(); });
 
   // 言語切り替え
   I18N.bindSelect($('langSel'));
@@ -1690,7 +1842,7 @@
   I18N.apply();
   refreshTitle();
 
-  // テスト用（URLに #debug を付けたときだけ有効）
+  // web-only:start  テスト用（URLに #debug を付けたときだけ有効）。アプリには入れない
   if (location.hash === '#debug') {
     window.__unki = {
       get state() { return state; },
@@ -1709,6 +1861,13 @@
         if (i >= 0) hitWord(g.cards[i], i);
         return i >= 0;
       },
+      tapBad() {
+        if (!g) return false;
+        const i = g.cards.findIndex((c) => c.type === 'bad' && !c.passed);
+        if (i >= 0) hitWord(g.cards[i], i);
+        return i >= 0;
+      },
     };
   }
+  // web-only:end
 })();

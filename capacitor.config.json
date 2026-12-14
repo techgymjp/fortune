@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.fortune",
+  "appName": "運気を上げる",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#01020a"
+  }
+}

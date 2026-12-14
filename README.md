@@ -54,8 +54,11 @@
 | `i18n.js` | 言語の判定と切り替え |
 | `lang/*.js` | 各言語の文言と単語リスト |
 | `style.css` | スタイル |
+| `stars-data.js` | 実在の恒星・星座線のデータ |
+| `ads.js` / `ads-config.js` / `build-info.js` | 広告（Android アプリのときだけ動く）・広告のモード・バージョン表示 |
+| `android/` / `assets/` / `scripts/` / `package.json` / `capacitor.config.json` | Android アプリ（下記） |
 
-ビルドは不要です。静的ファイルだけで動きます。
+Web 版はビルド不要です。静的ファイルだけで動きます。
 
 ## GitHub Pages で公開
 リポジトリの **Settings → Pages** で、Source を「Deploy from a branch」、Branch を `main`、フォルダを `/ (root)` に設定します。
@@ -65,3 +68,46 @@
 python3 -m http.server 8000
 ```
 ブラウザで http://localhost:8000 を開きます。
+
+## Android アプリ
+
+[Capacitor](https://capacitorjs.com/) でゲームのファイルをアプリに同梱し、Android アプリにしています（オフラインで遊べます）。
+構成は techgymjp/jet-fighter の `docs/ANDROID_PORTING.md`、techgymjp/corner-kick と同じです。
+
+- パッケージ名: `jp.techgym.fortune`
+- アプリ名: 運気を上げる（英語の端末では Raise Luck）
+- 縦画面固定・全画面・プレイ中は画面を消さない
+- 戻るボタン: プレイ中は一時停止（ポーズ中なら再開）、コレクションは閉じる、遊び方ではタイトルへ、タイトル・結果画面ではアプリを終了
+- 別アプリに切り替えると自動で一時停止して音を止める（戻ったらポーズ画面から再開）
+- シェアは Android の共有メニュー。ラッキーカードは画像のまま共有でき、共有メニューから保存もできる
+- 広告（AdMob）
+  - バナー: タイトル画面・遊び方・コレクション・ポーズ画面・結果画面の下中央（プレイ中は出さない）
+  - 全画面広告（インタースティシャル）: 「幸運衛星をつかまえて」（プレイ開始）、「タイトルへ」（遊び方・ポーズ・結果画面から）、結果画面の「もう一度」、ポーズ画面からの「再開」のたびに毎回
+  - リワード広告（チート）: ゲームオーバー（悪い言葉に触れた・見逃しすぎた）のとき「広告を見て続ける」（1 ゲーム 3 回まで。悲しい演出を見届けられるよう 2.6 秒後に出し、6 秒で自動的に結果へ）。
+    見終わると画面の衛星を片づけて、運気・残り時間はそのままで続きから。使ったことは結果画面とシェア文に「やり直し N 回」と出る
+  - EU など同意が必要な地域ではタイトル画面に「広告の設定」
+- タイトル画面にバージョン（ビルド番号）とプライバシーポリシーへのリンク
+
+ビルドは GitHub Actions（`.github/workflows/android.yml`）で行います。
+
+1. `npm ci` → `npm run build:app`（`www/` に Web ファイルをコピーし、Web 版だけの部分を取り除き、`ads-config.js` と `build-info.js` を生成）→ `npx cap sync android` → `./gradlew assembleDebug`
+2. 既定ブランチなら、Release `android-latest` の `fortune.apk` を差し替え（動作確認用・テスト広告）
+   - リリース画面: https://github.com/techgymjp/fortune/releases/tag/android-latest （QR コード: `docs/apk-qr.png`）
+   - APK 直接: https://github.com/techgymjp/fortune/releases/latest/download/fortune.apk
+3. GitHub Secrets に署名鍵（`ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`）があれば、本番広告で署名付き AAB を作り Artifact に上げる
+
+![Android 版（動作確認用 APK）のリリース画面の QR コード](docs/apk-qr.png)
+
+AdMob のアプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id`（今は Google のテスト用 ID）、本番の広告ユニット ID は `ads.js` の `UNITS.android.production`（今は空。空の種類は本番ビルドでは出さない）にあります。
+動作確認用 APK はどれもテスト広告、Google Play 用の AAB は本番の広告です。
+
+Web 版だけの部分（結果画面の X・LINE・Facebook へのリンク、カード画像の保存リンク、確認用の `#debug`）は `web-only` の目印で囲んであり、アプリ用のビルドでは取り除かれます。
+
+手元で試すとき: `npm install` → `npm run android:sync` → `npm run android:open`（Android Studio が必要）。
+アイコンと起動画面の元画像は `assets/` にあります（ゲームの地球と金の衛星から作成）。
+
+## ライセンス
+
+このゲームの著作権はテックジム株式会社に帰属します（All rights reserved）。許可なく複製・改変・再配布すること、Web サイトやアプリとして公開・販売することを禁止します。
+テックジムの受講生が学習目的で複製・改変することは許可しますが、アプリストアでの公開・広告の掲載・販売などの商用利用は禁止します。
+詳しくは [`LICENSE`](LICENSE) を見てください。地球の画像・星のデータなど第三者の素材は、それぞれのライセンス（上の「地球と宇宙」と `LICENSE`）に従います。

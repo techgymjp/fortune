@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>運気を上げる</title>
   <meta name="description" content="ポジティブな言葉をタップして運気を上げる、3分間の開運ことばエクササイズ。Tap positive words to raise your luck!">
-  <link rel="stylesheet" href="style.css?v=20261214e">
+  <link rel="icon" href="img/icon-192.png">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <link rel="stylesheet" href="style.css?v=20261214f">
 </head>
 <body>
   <div id="app">
@@ -28,6 +30,11 @@
           <div><dt data-i18n="levelLabel"></dt><dd id="titleLevel">1</dd></div>
           <div><dt data-i18n="charmsLabel"></dt><dd id="titleCards">0/30</dd></div>
         </dl>
+        <p id="legal" class="legal">
+          <span id="buildInfo"></span>
+          <a id="privacyLink" href="https://techgym.jp/privacy-policy/" target="_blank" rel="noopener" data-i18n="privacy"></a>
+          <span id="adPrivacy" class="hidden">| <a href="#" id="adPrivacyLink" data-i18n="adSettings"></a></span>
+        </p>
       </div>
     </section>
 
@@ -42,8 +49,34 @@
       <div id="collView" class="coll-view hidden">
         <img id="collImg" alt="">
         <div class="card-buttons">
+          <!-- web-only: 画像の保存 -->
           <a id="collSave" class="btn" download="lucky-card.png" data-i18n="saveCharm"></a>
+          <!-- /web-only -->
+          <button id="collShare" class="btn" data-i18n="shareCard"></button>
           <button id="collBack" class="btn ghost" data-i18n="close"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ポーズ（Android の戻るボタン、アプリを切り替えたとき） -->
+    <section id="pause" class="overlay hidden">
+      <div class="panel">
+        <h2 data-i18n="paused"></h2>
+        <div class="buttons">
+          <button id="pauseResume" class="btn primary" data-i18n="resume"></button>
+          <button id="pauseTitle" class="btn ghost" data-i18n="toTitle"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- リワード広告を見て続ける（アプリのみ） -->
+    <section id="cont" class="overlay hidden">
+      <div class="panel">
+        <h2 data-i18n="contTitle"></h2>
+        <p id="contNote" class="coll-hint"></p>
+        <div class="buttons">
+          <button id="contWatch" class="btn primary" data-i18n="contWatch"></button>
+          <button id="contNext" class="btn ghost"></button>
         </div>
       </div>
     </section>
@@ -78,19 +111,23 @@
           <p class="card-note" data-i18n="charmNote"></p>
           <p id="cardProgress" class="card-progress"></p>
           <div class="card-buttons">
+            <!-- web-only: 画像の保存（アプリでは「カードをシェア」から保存先を選ぶ） -->
             <a id="saveCard" class="btn" download="lucky-card.png" data-i18n="saveCharm"></a>
+            <!-- /web-only -->
             <button id="shareCardBtn" class="btn" data-i18n="shareCard"></button>
           </div>
         </section>
 
         <div class="share-box">
           <button id="shareBtn" class="btn share-main" data-i18n="share"></button>
+          <!-- web-only: SNS へのリンク（アプリでは上の「シェア」で Android の共有メニューを出す） -->
           <div class="share-row">
             <button id="shareX" class="sns x" aria-label="X">𝕏</button>
             <button id="shareLine" class="sns line" aria-label="LINE">LINE</button>
             <button id="shareFb" class="sns fb" aria-label="Facebook">f</button>
             <button id="copyBtn" class="sns copy" data-i18n="copyResult"></button>
           </div>
+          <!-- /web-only -->
         </div>
         <div class="buttons">
           <button id="retryBtn" class="btn primary" data-i18n="retry"></button>
@@ -101,29 +138,33 @@
 
     <button id="muteBtn" class="mute" aria-label="sound">🔊</button>
     <div id="toast" class="toast hidden"></div>
+    <div id="rotateHint"><div class="icon">📱</div><p data-i18n="rotate"></p></div>
   </div>
-  <script src="lang/ja.js?v=20261214e"></script>
-  <script src="lang/en.js?v=20261214e"></script>
-  <script src="lang/es.js?v=20261214e"></script>
-  <script src="lang/pt.js?v=20261214e"></script>
-  <script src="lang/de.js?v=20261214e"></script>
-  <script src="lang/fr.js?v=20261214e"></script>
-  <script src="lang/it.js?v=20261214e"></script>
-  <script src="lang/ko.js?v=20261214e"></script>
-  <script src="lang/zh-TW.js?v=20261214e"></script>
-  <script src="lang/id.js?v=20261214e"></script>
-  <script src="lang/ru.js?v=20261214e"></script>
-  <script src="lang/vi.js?v=20261214e"></script>
-  <script src="lang/tr.js?v=20261214e"></script>
-  <script src="lang/th.js?v=20261214e"></script>
-  <script src="lang/ar.js?v=20261214e"></script>
-  <script src="i18n.js?v=20261214e"></script>
-  <script src="cards.js?v=20261214e"></script>
-  <script src="earth-data.js?v=20261214e"></script>
-  <script src="earth.js?v=20261214e"></script>
-  <script src="stars-data.js?v=20261214e"></script>
-  <script src="astro.js?v=20261214e"></script>
-  <script src="orbs.js?v=20261214e"></script>
-  <script src="game.js?v=20261214e"></script>
+  <script src="lang/ja.js?v=20261214f"></script>
+  <script src="lang/en.js?v=20261214f"></script>
+  <script src="lang/es.js?v=20261214f"></script>
+  <script src="lang/pt.js?v=20261214f"></script>
+  <script src="lang/de.js?v=20261214f"></script>
+  <script src="lang/fr.js?v=20261214f"></script>
+  <script src="lang/it.js?v=20261214f"></script>
+  <script src="lang/ko.js?v=20261214f"></script>
+  <script src="lang/zh-TW.js?v=20261214f"></script>
+  <script src="lang/id.js?v=20261214f"></script>
+  <script src="lang/ru.js?v=20261214f"></script>
+  <script src="lang/vi.js?v=20261214f"></script>
+  <script src="lang/tr.js?v=20261214f"></script>
+  <script src="lang/th.js?v=20261214f"></script>
+  <script src="lang/ar.js?v=20261214f"></script>
+  <script src="i18n.js?v=20261214f"></script>
+  <script src="cards.js?v=20261214f"></script>
+  <script src="earth-data.js?v=20261214f"></script>
+  <script src="earth.js?v=20261214f"></script>
+  <script src="stars-data.js?v=20261214f"></script>
+  <script src="astro.js?v=20261214f"></script>
+  <script src="orbs.js?v=20261214f"></script>
+  <script src="ads-config.js?v=20261214f"></script>
+  <script src="build-info.js?v=20261214f"></script>
+  <script src="ads.js?v=20261214f"></script>
+  <script src="game.js?v=20261214f"></script>
 </body>
 </html>

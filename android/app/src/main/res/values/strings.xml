@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">運気を上げる</string>
+    <string name="title_activity_main">運気を上げる</string>
+    <string name="package_name">jp.techgym.fortune</string>
+    <string name="custom_url_scheme">jp.techgym.fortune</string>
+    <!-- AdMob のアプリ ID。TODO: AdMob でアプリを追加したら本番の ID に差し替える(今は Google 公式のテスト用アプリ ID) -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>
