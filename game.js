@@ -332,7 +332,7 @@
   function newGame() {
     return {
       t: 0, score: RANK_MIN[START_RANK], lives: MAX_LIVES, combo: 0, maxCombo: 0, tapped: 0, goldTapped: [], allTapped: [],
-      cards: [], fx: [], texts: [], rings: [], spawnTimer: 0.4, rank: START_RANK, banner: null, shake: 0, flash: 0,
+      cards: [], fx: [], texts: [], rings: [], spawnTimer: 0.4, rank: START_RANK, notes: [], shake: 0, flash: 0,
       overReason: '', endTimer: 0, completed: false, paused: false, level: levelOf(store.virtue),
       speedK: virtueSpeed(store.virtue),
     };
@@ -373,6 +373,9 @@
       Y = Math.sin(ang) * (0.2 + Math.random() * 0.55) + 0.12;
       if (g.cards.every((c) => c.z < Z_FAR - 1.2 || Math.hypot(c.X - X, c.Y - Y) > 0.5)) break;
     }
+    // 真正面に向かってこないよう、中心から少し外れた道筋にする（必ず画面の端へ通り過ぎる）
+    const off = Math.hypot(X, Y);
+    if (off < 0.45) { const k = 0.45 / Math.max(off, 1e-3); X *= k; Y *= k; if (off < 1e-3) X = 0.45; }
     // 通過にかかる時間：3分間で短くなり、徳が上がるほど速くなる
     const passT = Math.max(3.6, 8.5 - tt * 0.026) / g.speedK * (0.85 + Math.random() * 0.3);
     const c = {
@@ -502,13 +505,13 @@
     } else sfx.good(g.combo);
 
     if (g.combo % 10 === 0) {
-      g.banner = { text: `${t('combo', { n: g.combo })}  ×${comboMult()}`, life: 1.1, max: 1.1, rainbow: true };
+      notify(`${t('combo', { n: g.combo })}  ×${comboMult()}`, 'combo');
       sfx.milestone();
     }
     const r = rankIndex(g.score);
     if (r > g.rank) {
       g.rank = r;
-      g.banner = { text: `${t('rankUp')}  ${rankLabel(r)}`, life: 1.6, max: 1.6 };
+      notify(`${t('rankUp')}  ${rankLabel(r)}`, 'up');
       g.flash = Math.max(g.flash, 0.25);
       sfx.rankUp();
     }
@@ -566,7 +569,7 @@
     });
     g.rings = g.rings.filter((r) => { r.life -= dt; r.r = r.max * (1 - r.life / r.maxLife) + 10; return r.life > 0; });
     g.texts = g.texts.filter((x) => { x.life -= dt; x.y -= 45 * dt; return x.life > 0; });
-    if (g.banner) { g.banner.life -= dt; if (g.banner.life <= 0) g.banner = null; }
+    g.notes = g.notes.filter((n) => (n.life -= dt) > 0);
     if (g.shake > 0) g.shake -= dt;
     if (g.flash > 0) g.flash -= dt;
     if (g.scorePulse > 0) g.scorePulse = Math.max(0, g.scorePulse - dt * 3);
@@ -593,13 +596,13 @@
     }
     for (let i = g.cards.length - 1; i >= 0; i--) {
       const c = g.cards[i];
-      c.z -= c.vz * dt;
+      c.z -= c.vz * dt * (c.passed ? 3 : 1); // 通り過ぎた後は速く飛び去る（大きくなりすぎる前に画面の外へ）
       c.spinA += c.spinV * dt;
       placeOrb(c);
       const rr = c.R * c.s;
-      const offScreen = c.x < -rr || c.x > W + rr || c.y < HUD_H - 14 - rr || c.y > H + rr;
+      const offScreen = c.x < -rr || c.x > W + rr || c.y < (c.passed ? -rr : HUD_H - 14 - rr) || c.y > H + rr;
       // 画面の外へ出たら片づける（手前で消さず、そのまま通り過ぎる）
-      if (offScreen || c.z <= 0.25) { g.cards.splice(i, 1); if (c.passed) continue; }
+      if (offScreen || c.z <= 0.04) { g.cards.splice(i, 1); if (c.passed) continue; }
       if (c.passed) continue;
       if (offScreen || c.z <= Z_END) {
         // ここで「通り過ぎた」と決まる。以後はタップできず、そのまま飛び去る
@@ -608,22 +611,22 @@
           // 悪い言葉は素通りさせて忘れる：星屑になって消える
           g.score += LET_GO_POINTS;
           const ex = Math.min(W - 50, Math.max(50, c.x)), ey = Math.min(H - 30, Math.max(HUD_H + 10, c.y));
-          g.texts.push({ x: ex, y: ey, text: `${t('letGo')} +${LET_GO_POINTS}`, color: 'rgba(200,215,255,.9)', life: 1, max: 1, size: 14 });
+          notify(`${t('letGo')} +${LET_GO_POINTS}`, 'letgo');
           for (let k = 0; k < 10; k++) {
             g.fx.push({ kind: 'dust', x: ex, y: ey + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 30, life: 1.2, max: 1.2, size: 1 + Math.random() * 1.5 });
           }
           const nr = rankIndex(g.score);
-          if (nr > g.rank) { g.rank = nr; g.banner = { text: `${t('rankUp')}  ${rankLabel(nr)}`, life: 1.6, max: 1.6 }; sfx.rankUp(); }
+          if (nr > g.rank) { g.rank = nr; notify(`${t('rankUp')}  ${rankLabel(nr)}`, 'up'); sfx.rankUp(); }
         } else {
           g.lives--;
           g.combo = 0;
           sfx.miss();
           g.score = Math.max(0, g.score - MISS_PENALTY);
-          g.texts.push({ x: Math.min(W - 90, Math.max(90, c.x)), y: Math.min(H - 40, Math.max(HUD_H + 10, c.y)), text: `${t('missed')}: ${c.text}  -${MISS_PENALTY}`, color: '#b9bcff', life: 1.2, max: 1.2, size: 16 });
+          notify(`${t('missed')}: ${c.text}  -${MISS_PENALTY}`, 'miss');
           const nr = rankIndex(g.score);
           if (nr < g.rank) {
             g.rank = nr;
-            g.banner = { text: `${t('rankDown')}  ${rankLabel(nr)}`, life: 1.4, max: 1.4, down: true };
+            notify(`${t('rankDown')}  ${rankLabel(nr)}`, 'down');
           }
           if (g.lives <= 0) { endGame('over', t('missedTooMany')); return; }
         }
@@ -641,7 +644,7 @@
   // ===== 背景：高度400kmの人工衛星から見た地球と宇宙 =====
   const HORIZON_Y = 380; // 画面中央での地平線の高さ（地球を広く見せる）
   let earth = null;
-  try { earth = EarthView.create({ viewW: W, viewH: H, altitudeKm: 400, horizonY: HORIZON_Y, hfovDeg: 74, res: 1, imageBase: 'img/' }); } catch (e) { earth = null; }
+  try { earth = EarthView.create({ viewW: W, viewH: H, altitudeKm: 400, horizonY: HORIZON_Y, hfovDeg: 74, res: 1, imageBase: 'img/', noGL: /[?&]nogl/.test(location.search) }); } catch (e) { earth = null; }
 
   // ----- 衛星軌道：本物の軌道（高度400km・傾斜角51.6°・約90分で一周）を再現 -----
   // 慣性空間での軌道面（P, Q）を u だけ進め、地球の自転（恒星時）で地球固定座標に直す。
@@ -1098,6 +1101,44 @@
     });
   }
 
+  // ===== 画面下の知らせ（運気低下・運気上昇・コンボ・見逃し など） =====
+  // ゲーム画面の真ん中をふさがないよう、下の端に小さく出す
+  const NOTE_STYLE = {
+    down: { bg: 'rgba(40,40,90,.78)', fg: '#d6d8ff', dot: '#8f95ff' },
+    miss: { bg: 'rgba(40,40,90,.7)', fg: '#c9ccff', dot: '#8f95ff' },
+    up: { bg: 'rgba(120,70,10,.75)', fg: '#ffe9a8', dot: '#ffc94d' },
+    combo: { bg: 'rgba(90,40,110,.72)', fg: '#ffe0ff', dot: '#ff9be0' },
+    letgo: { bg: 'rgba(20,30,60,.6)', fg: '#c8d6ff', dot: '#a9c1ff' },
+  };
+  function notify(text, kind) {
+    const life = kind === 'letgo' ? 1.2 : kind === 'up' || kind === 'down' ? 2 : 1.6;
+    g.notes.push({ text, kind, life, max: life });
+    if (g.notes.length > 3) g.notes.shift();
+  }
+  function drawNotes() {
+    let y = H - 40;
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = g.notes.length - 1; i >= 0; i--) {
+      const n = g.notes[i], st = NOTE_STYLE[n.kind] || NOTE_STYLE.miss;
+      const age = n.max - n.life;
+      const a = Math.min(1, age / 0.15, n.life / 0.35);
+      const sz = fitFont(n.text, W - 80, 15, 11, SANS);
+      const tw = ctx.measureText(n.text).width, bw = tw + 34, bh = 26;
+      const yy = y + (1 - Math.min(1, age / 0.15)) * 8;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = st.bg;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(W / 2 - bw / 2, yy - bh / 2, bw, bh, bh / 2); else ctx.rect(W / 2 - bw / 2, yy - bh / 2, bw, bh); ctx.fill();
+      ctx.fillStyle = st.dot;
+      ctx.beginPath(); ctx.arc(W / 2 - bw / 2 + 13, yy, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `bold ${sz}px ${SANS}`; ctx.fillStyle = st.fg;
+      ctx.fillText(n.text, W / 2 + 6, yy + 1);
+      y -= bh + 6;
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
   function draw(time) {
     ctx.save();
     if (g && g.shake > 0) ctx.translate((Math.random() - 0.5) * 14 * g.shake, (Math.random() - 0.5) * 14 * g.shake);
@@ -1106,34 +1147,16 @@
       ctx.save();
       ctx.beginPath(); ctx.rect(0, HUD_H - 14, W, H); ctx.clip(); // HUDの下から出てくる
       g.cards.sort((a, b) => b.z - a.z); // 遠いものから描く
-      g.cards.forEach((c) => drawWord(c, time));
+      g.cards.forEach((c) => { if (!c.passed) drawWord(c, time); });
       ctx.restore();
       drawFx(time);
       drawHUD();
+      g.cards.forEach((c) => { if (c.passed) drawWord(c, time); }); // そばを通り過ぎていく衛星は一番手前
       if (g.flash > 0) {
         ctx.fillStyle = `rgba(255,240,180,${g.flash})`;
         ctx.fillRect(0, 0, W, H);
       }
-      if (g.banner) {
-        const b = g.banner, a = Math.min(1, b.life / 0.4, (b.max - b.life) / 0.2 + 0.2);
-        ctx.globalAlpha = a;
-        if (b.rainbow) {
-          const rg = ctx.createLinearGradient(0, 0, W, 0);
-          ['#ff6b6b', '#ffb84d', '#ffe66d', '#7ee081', '#6ec6ff', '#b38cff'].forEach((col, k) => rg.addColorStop(k / 5, col));
-          ctx.fillStyle = rg;
-          ctx.fillRect(0, H / 2 - 28, W, 56);
-          fitFont(b.text, W - 30, 26, 14, SANS); ctx.fillStyle = '#fff';
-        } else {
-          ctx.fillStyle = b.down ? 'rgba(60,60,110,.9)' : 'rgba(232,121,44,.9)';
-          ctx.fillRect(0, H / 2 - 40, W, 80);
-          fitFont(b.text, W - 30, 32, 16, /[\u4e00-\u9fff]/.test(b.text) ? SERIF : SANS); ctx.fillStyle = '#fff6d0';
-        }
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.25)';
-        ctx.strokeText(b.text, W / 2, H / 2);
-        ctx.fillText(b.text, W / 2, H / 2);
-        ctx.globalAlpha = 1;
-      }
+      drawNotes();
       if (state === 'over' || state === 'complete') {
         const done = state === 'complete';
         ctx.fillStyle = done ? 'rgba(255,220,120,.25)' : 'rgba(20,0,10,.55)';
@@ -1345,6 +1368,7 @@
       get realEarth() { return earth && earth.realTextures; },
       get earthRes() { return earth && earth.res; },
       get earthCost() { return earthCost; },
+      note(text, kind) { notify(text, kind); },
       finish(score = 2500) { if (g && state === 'play') { g.score = score; g.t = GAME_TIME - 0.01; } },
       tapGood() {
         if (!g) return false;
