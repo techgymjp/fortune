@@ -120,7 +120,7 @@ window.Ads = (() => {
   // 全画面広告を表示し、閉じられたら resolve する（読み込めていないときは最大 timeout ミリ秒だけ待ち、だめなら出さずに resolve）
   async function showInterstitial(timeout = 0) {
     if (!AdMob || showing || !has('interstitial')) return;
-    await initDone;
+    if (!(await initWithin(1500))) return;
     if (!ready || !(await ensureLoaded('inter', timeout))) return;
     showing = true; slots.inter.loaded = false;
     snd('suspend');
@@ -134,7 +134,7 @@ window.Ads = (() => {
   // リワード広告を表示する。結果は 'rewarded'（最後まで見た）/ 'skipped'（途中で閉じた）/ 'unavailable'（読み込めなかった）
   async function showRewarded() {
     if (!AdMob || showing || !has('rewarded')) return 'unavailable';
-    await initDone;
+    if (!(await initWithin(4000))) return 'unavailable';
     if (!ready || !(await ensureLoaded('reward', 8000))) return 'unavailable';
     showing = true; slots.reward.loaded = false;
     snd('suspend');
@@ -189,6 +189,8 @@ window.Ads = (() => {
   }
 
   const initDone = AdMob ? init() : Promise.resolve();
+  // 初期化を待つのは最大 ms ミリ秒まで（オフラインなどで終わらなくても、ゲームは広告なしで進める）
+  const initWithin = (ms) => Promise.race([initDone.then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
 
   return {
     get available() { return !!AdMob; },
