@@ -1,5 +1,7 @@
 # Google Play ストア掲載情報（下書き）
 
+> 15 言語すべての掲載文（ASO 対策済み）は `listings/` にあります（`listings/<言語コード>.txt`）。このファイルは日本語・英語の元の下書きです。
+
 Play Console の「ストアの掲載情報」に貼り付けて使います。既定の言語を日本語にし、「翻訳を管理」から英語（en-US）を追加してください。
 
 - パッケージ名: `jp.techgym.fortune`
@@ -17,7 +19,7 @@ Play Console の「ストアの掲載情報」に貼り付けて使います。�
 **アプリ名**（30 文字以内）
 
 ```
-運気を上げる - 幸運衛星キャッチ
+運気を上げる 幸運衛星キャッチ
 ```
 
 **簡単な説明**（80 文字以内）
@@ -76,7 +78,7 @@ Play Console の「ストアの掲載情報」に貼り付けて使います。�
 **App name**（30 文字以内）
 
 ```
-Raise Your Luck: Satellites
+Raise Your Luck - Space Catch
 ```
 
 **Short description**（80 文字以内）
@@ -93,7 +95,7 @@ Satellites carrying words are circling the planet. Catch the good ones and raise
 Never let a positive word slip past you. Let the negative ones pass by and forget them.
 
 ■ How to play
-- Tap satellites with positive words like "Thank you", "Awesome" and "Exciting" to catch them
+- Tap satellites with positive words like "Thank you", "Awesome" and "Smile" to catch them
 - Never touch a satellite with a negative word. One touch and the game is over. Let it pass and forget it, and your luck goes up a little
 - Missing a positive word lowers your luck. Miss too many and the game is over
 - Catch them while they are still far away and small for more points (up to ×3). Keep catching for a combo bonus
