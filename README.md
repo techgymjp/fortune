@@ -19,7 +19,7 @@
 - ゲームが終わった地点が保存され、次のスタート地点になります（最初は日本の上空）。
 - 太陽と月は、**プレイしている時刻**の本当の位置で計算しています。昼夜の境目・夜景・月の満ち欠けも、その時刻のとおりに描かれます。
 - 地球の昼の姿は NASA の Blue Marble、夜景は NASA の Black Marble（いずれもパブリックドメイン。three-globe 同梱の画像を使用）です。
-- 雲は NASA GIBS（Global Imagery Browse Services）の衛星画像（VIIRS SNPP・VIIRS NOAA-20・MODIS Terra・MODIS Aqua の 2026年9月22日の観測、パブリックドメイン）から、雲のない地表（Blue Marble）より白く明るい部分を取り出して作りました。高緯度の海氷は雲と区別できないため、少し雲に見えることがあります。
+- 雲は NASA GIBS（Global Imagery Browse Services）の衛星画像（VIIRS SNPP・VIIRS NOAA-20・MODIS Terra・MODIS Aqua の 2026年9月22日の観測、パブリックドメイン）から、雲のない地表（Blue Marble）より白く明るい部分を取り出して作りました。海氷は、NASA GIBS の海氷分布（GHRSST MUR 海氷密接度、同日）を使って雲から取り除き、地表の氷として描いています。そのため海氷の上空にあった雲は表示されません。
 - 海の判定は Natural Earth（パブリックドメイン）の陸地データです。画像の読み込み前は、このデータから生成した地球を表示します。
 
 ## 3分間やり抜くと
