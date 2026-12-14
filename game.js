@@ -323,10 +323,19 @@
     const r = rankIndex(g.score);
     if (r > g.rank) {
       g.rank = r;
-      g.banner = { text: `${t('rankUp')}  ${RANK_NAMES[r]}`, life: 1.6, max: 1.6 };
+      g.banner = { text: `${t('rankUp')}  ${rankLabel(r)}`, life: 1.6, max: 1.6 };
       g.flash = Math.max(g.flash, 0.25);
       sfx.rankUp();
     }
+  }
+  // 運勢名：日本語は大吉などの漢字、他の言語はその言語圏での言い方
+  const rankLabel = (i) => I18N.pack.ranks[i].sub || RANK_NAMES[i];
+  // 幅に収まるようにフォントサイズを調整
+  function fitFont(text, maxW, size, min, family) {
+    let sz = size;
+    ctx.font = `bold ${sz}px ${family}`;
+    while (ctx.measureText(text).width > maxW && sz > min) { sz -= 1; ctx.font = `bold ${sz}px ${family}`; }
+    return sz;
   }
   const comboMult = () => 1 + Math.min(4, Math.floor(g.combo / 10)) * 0.5;
 
@@ -508,15 +517,9 @@
     ctx.fillStyle = '#f4c95d';
     ctx.font = FONT(12);
     ctx.fillText(t('hudFortune'), 14, 20);
-    ctx.font = `bold 32px ${SERIF}`;
+    fitFont(rankLabel(r), W / 2 - 40, 32, 13, /[\u4e00-\u9fff]/.test(rankLabel(r)) ? SERIF : SANS);
     ctx.fillStyle = '#fff';
-    ctx.fillText(RANK_NAMES[r], 14, 54);
-    const sub = I18N.pack.ranks[r].sub;
-    if (sub) {
-      const nameW = ctx.measureText(RANK_NAMES[r]).width;
-      ctx.font = FONT(12); ctx.fillStyle = '#ddd';
-      ctx.fillText(sub, 22 + nameW, 52);
-    }
+    ctx.fillText(rankLabel(r), 14, 54);
 
     // 残り時間（中央）
     const left = Math.max(0, GAME_TIME - g.t);
@@ -543,7 +546,7 @@
     ctx.fillStyle = gr;
     roundRect(bx, by, Math.max(bh, bw * prog), bh, 4); ctx.fill();
     ctx.textAlign = 'left'; ctx.font = FONT(11); ctx.fillStyle = '#ddd';
-    ctx.fillText(hasNext ? t('hudToNext', { rank: I18N.pack.ranks[r + 1].sub || RANK_NAMES[r + 1], n: RANK_MIN[r + 1] - g.score }) : t('hudMax'), bx, by + 21);
+    ctx.fillText(hasNext ? t('hudToNext', { rank: rankLabel(r + 1), n: RANK_MIN[r + 1] - g.score }) : t('hudMax'), bx, by + 21);
 
     // 見逃せる回数
     ctx.textAlign = 'right';
@@ -630,11 +633,11 @@
           ['#ff6b6b', '#ffb84d', '#ffe66d', '#7ee081', '#6ec6ff', '#b38cff'].forEach((col, k) => rg.addColorStop(k / 5, col));
           ctx.fillStyle = rg;
           ctx.fillRect(0, H / 2 - 28, W, 56);
-          ctx.font = FONT(26); ctx.fillStyle = '#fff';
+          fitFont(b.text, W - 30, 26, 14, SANS); ctx.fillStyle = '#fff';
         } else {
           ctx.fillStyle = 'rgba(232,121,44,.9)';
           ctx.fillRect(0, H / 2 - 40, W, 80);
-          ctx.font = `bold 32px ${SERIF}, ${SANS}`; ctx.fillStyle = '#fff6d0';
+          fitFont(b.text, W - 30, 32, 16, /[\u4e00-\u9fff]/.test(b.text) ? SERIF : SANS); ctx.fillStyle = '#fff6d0';
         }
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.25)';
@@ -713,9 +716,9 @@
 
     $('kujiNo').textContent = t('cardNo', { n: 1 + Math.floor(Math.random() * 100) });
     const rankEl = $('rankName');
-    rankEl.textContent = RANK_NAMES[r];
+    rankEl.textContent = rankLabel(r);
     rankEl.classList.toggle('low', r <= 1);
-    $('rankSub').textContent = pack.ranks[r].sub || '';
+    rankEl.classList.toggle('long', Array.from(rankLabel(r)).length > 4);
     $('rankMsg').textContent = pack.ranks[r].msg;
 
     const cats = $('cats');
@@ -739,7 +742,7 @@
     $('completeBadge').classList.toggle('hidden', !g.completed);
     $('virtueGain').classList.toggle('hidden', !g.completed);
     $('cardSection').classList.toggle('hidden', !g.completed);
-    lastShare = t('shareText', { rank: RANK_NAMES[r] + (pack.ranks[r].sub ? ` (${pack.ranks[r].sub})` : ''), score });
+    lastShare = t('shareText', { rank: rankLabel(r), score });
     if (g.completed) {
       const gain = 10 + r * 5;
       const before = levelOf(store.virtue);

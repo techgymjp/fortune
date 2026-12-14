@@ -128,7 +128,6 @@ a.btn { display: inline-block; text-decoration: none; }
   text-shadow: 0 1px 2px rgba(0,0,0,.4);
 }
 .slip { border-top-color: #e8792c; border-bottom-color: #e8792c; }
-.slip-sub { font-size: 15px; color: #a0522d; margin-top: -4px; }
 .stats, .virtue { white-space: pre-line; }
 .virtue { margin-top: 8px; font-weight: bold; color: #b0700c; font-size: 13px; }
 
@@ -172,3 +171,4 @@ body.page { overflow: auto; height: auto; min-height: 100%; background: linear-g
   background: rgba(255,255,255,.06); border: 1px dashed rgba(255,255,255,.25); color: #888; font-size: 12px;
 }
 .card-grid .tile.owned { background: linear-gradient(135deg, #fff1b8, #f4c95d); border: 1px solid #fff; font-size: 22px; }
+.slip-rank.long { font-family: var(--gothic), sans-serif; font-size: 34px; letter-spacing: 0; line-height: 1.3; padding: 6px 0; }

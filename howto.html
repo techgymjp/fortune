@@ -59,7 +59,7 @@
   <script src="cards.js"></script>
   <script>
   (() => {
-    const RANK_NAMES = ['大凶', '凶', '末吉', '小吉', '吉', '中吉', '大吉', '超大吉'];
+    const RANK_NAMES = ['大凶', '凶', '末吉', '小吉', '吉', '中吉', '大吉', '超大吉']; // 日本語用
     const sel = document.getElementById('langSel');
     I18N.bindSelect(sel);
     function chips(id, words, cls) {
@@ -93,10 +93,8 @@
       ol.innerHTML = '';
       RANK_NAMES.forEach((r, i) => {
         const li = document.createElement('li');
-        const b = document.createElement('b'); b.textContent = r;
+        const b = document.createElement('b'); b.textContent = p.ranks[i].sub || r;
         li.appendChild(b);
-        const sub = p.ranks[i].sub;
-        if (sub) li.appendChild(document.createTextNode(' ' + sub));
         ol.appendChild(li);
       });
       document.getElementById('backLink').href = 'index.html?lang=' + encodeURIComponent(I18N.lang);
