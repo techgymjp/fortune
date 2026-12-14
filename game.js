@@ -938,7 +938,20 @@
     const mwCanvas = document.createElement('canvas');
     mwCanvas.width = MW_W; mwCanvas.height = MW_H;
     const mwCtx = mwCanvas.getContext('2d'), mwImg = mwCtx.createImageData(MW_W, MW_H);
-    return { n, x, y, z, rad, alpha, bin, COLORS, glow, mw, MW_W, MW_H, mwCanvas, mwCtx, mwImg, mwAt: -1, mwKey: '' };
+    // 星座線：折れ線ごとの点（赤道座標の単位ベクトル）
+    const lines = [];
+    const lr = atob(window.CONST_LINES || ''), lv = new DataView(new ArrayBuffer(lr.length));
+    for (let i = 0; i < lr.length; i++) lv.setUint8(i, lr.charCodeAt(i));
+    for (let o = 0; o + 2 <= lr.length;) {
+      const m = lv.getUint16(o, true); o += 2;
+      const pts = [];
+      for (let j = 0; j < m; j++, o += 4) {
+        const ra = lv.getUint16(o, true) / 65535 * Math.PI * 2, dec = lv.getInt16(o + 2, true) / 32767 * Math.PI / 2;
+        pts.push([Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)]);
+      }
+      lines.push(pts);
+    }
+    return { lines, n, x, y, z, rad, alpha, bin, COLORS, glow, mw, MW_W, MW_H, mwCanvas, mwCtx, mwImg, mwAt: -1, mwKey: '' };
   })();
   function drawSky(f, dayK) {
     if (!earth) return;
@@ -973,8 +986,28 @@
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(SKY.mwCanvas, 0, 0, W, H);
     }
-    // 恒星
+    // 星座線（うすく。星のそばは少しあけて、星を邪魔しない）
     const cp = earth.project, occ = earth.occluded, bright = [];
+    const toL = (v) => [v[0] * R[0] + v[1] * R[1] + v[2] * R[2], v[0] * N[0] + v[1] * N[1] + v[2] * N[2], v[0] * Hh[0] + v[1] * Hh[1] + v[2] * Hh[2]];
+    ctx.strokeStyle = `rgba(150,180,255,${(0.2 * dayK * dayK).toFixed(3)})`;
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    for (const pts of SKY.lines) {
+      let prev = null;
+      for (const v of pts) {
+        const l = toL(v), q = occ(l) ? null : cp(l);
+        if (q && prev) {
+          const dx = q.x - prev.x, dy = q.y - prev.y, d = Math.hypot(dx, dy), gap = 5;
+          if (d > gap * 2.5 && d < W * 1.5) {
+            const ux = dx / d * gap, uy = dy / d * gap;
+            ctx.moveTo(prev.x + ux, prev.y + uy); ctx.lineTo(q.x - ux, q.y - uy);
+          }
+        }
+        prev = q;
+      }
+    }
+    ctx.stroke();
+    // 恒星
     for (let b = 0; b < SKY.COLORS.length; b++) {
       ctx.fillStyle = SKY.COLORS[b];
       for (let i = 0; i < SKY.n; i++) {

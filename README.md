@@ -21,7 +21,7 @@
 - 地球の昼の姿は NASA の Blue Marble、夜景は NASA の Black Marble（いずれもパブリックドメイン。three-globe 同梱の画像を使用）です。
 - 雲は NASA GIBS（Global Imagery Browse Services）の衛星画像（VIIRS SNPP・VIIRS NOAA-20・MODIS Terra・MODIS Aqua の 2026年9月22日の観測、パブリックドメイン）から、雲のない地表（Blue Marble）より白く明るい部分を取り出して作りました。海氷は、NASA GIBS の海氷分布（GHRSST MUR 海氷密接度、同日）を使って雲から取り除き、地表の氷として描いています。そのため海氷の上空にあった雲は表示されません。
 - 海の判定は Natural Earth（パブリックドメイン）の陸地データです。画像の読み込み前は、このデータから生成した地球を表示します。
-- 星空は実在の恒星 5,044 個（6等級まで、Hipparcos 星表にもとづく）と天の川の形を、遊んでいる時刻と衛星の位置・向きから計算して描いています。データは [d3-celestial](https://github.com/ofrohn/d3-celestial)（© 2015 Olaf Frohn, BSD-3-Clause）の stars.6.json と mw.json を変換して使っています。
+- 星空は実在の恒星 5,044 個（6等級まで、Hipparcos 星表にもとづく）と天の川の形を、遊んでいる時刻と衛星の位置・向きから計算して描いています。データは [d3-celestial](https://github.com/ofrohn/d3-celestial)（© 2015 Olaf Frohn, BSD-3-Clause）の stars.6.json・mw.json・constellations.lines.json（星座線）を変換して使っています。
 
 ## 3分間やり抜くと
 - **エクササイズ達成**となり、**徳**が1上がります。徳はクリアした回数で決まり、プレイ中の運勢とは関係ありません。
