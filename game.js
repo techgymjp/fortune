@@ -67,12 +67,32 @@
   const Sound = (() => {
     let ac = null, master = null, bgmGain = null, sfxGain = null, noiseBuf = null;
     let muted = localStorage.getItem(SK + 'muted') === '1';
+    // iPhone のマナーモード中でも鳴るように、音声の種類を「再生」にする。
+    // 新しい Safari は audioSession で、古い端末は無音の <audio> を一度流して切り替える。
+    let unlocked = false;
+    function unlockIOS() {
+      if (unlocked) return;
+      unlocked = true;
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 未対応 */ }
+      try {
+        const n = 4410, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+        const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+        w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+        v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true);
+        v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+        const el = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+        el.setAttribute('playsinline', ''); el.volume = 0.01;
+        const pr = el.play(); if (pr && pr.catch) pr.catch(() => {});
+      } catch (e) { /* 無視 */ }
+    }
     function init() {
-      if (ac) { if (ac.state === 'suspended') ac.resume(); return true; }
+      unlockIOS();
+      if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return true; }
       try {
         ac = new (window.AudioContext || window.webkitAudioContext)();
+        if (ac.state !== 'running') ac.resume().catch(() => {});
         master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
-        bgmGain = ac.createGain(); bgmGain.gain.value = 0.32; bgmGain.connect(master);
+        bgmGain = ac.createGain(); bgmGain.gain.value = 0.55; bgmGain.connect(master);
         sfxGain = ac.createGain(); sfxGain.gain.value = 0.8; sfxGain.connect(master);
         noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate);
         const d = noiseBuf.getChannelData(0);
@@ -208,10 +228,17 @@
       localStorage.setItem(SK + 'muted', m ? '1' : '0');
       if (master) master.gain.value = m ? 0 : 0.9;
     }
-    return { init, startBgm, stopBgm, setTempo, sfx, setMuted, get muted() { return muted; } };
+    return { init, startBgm, stopBgm, setTempo, sfx, setMuted, get muted() { return muted; }, get state() { return ac ? ac.state : 'none'; }, get playing() { return !!bgm; } };
   })();
   const sfx = Sound.sfx;
   $('muteBtn').textContent = Sound.muted ? '🔇' : '🔊';
+  // 最初に画面に触れたときから、タイトル画面でもBGMを流す
+  const firstTouch = () => {
+    Sound.init();
+    if (!document.hidden) Sound.startBgm();
+    ['pointerdown', 'keydown', 'touchend'].forEach((ev) => window.removeEventListener(ev, firstTouch, true));
+  };
+  ['pointerdown', 'keydown', 'touchend'].forEach((ev) => window.addEventListener(ev, firstTouch, true));
   $('muteBtn').addEventListener('click', () => {
     Sound.setMuted(!Sound.muted);
     $('muteBtn').textContent = Sound.muted ? '🔇' : '🔊';
@@ -982,6 +1009,8 @@
     if (g && state === 'play') {
       g.paused = document.hidden;
       if (document.hidden) Sound.stopBgm(); else Sound.startBgm();
+    } else if (state !== 'over' && state !== 'complete') {
+      if (document.hidden) Sound.stopBgm(); else if (Sound.state !== 'none') Sound.startBgm();
     }
   });
 
@@ -1067,6 +1096,7 @@
       $('drawStage').classList.add('hidden');
       $('resultWrap').classList.remove('hidden');
       sfx.reveal();
+      setTimeout(() => { if (state === 'result' && !document.hidden) Sound.startBgm(); }, 1200);
     }, 1500);
   }
 
@@ -1147,6 +1177,7 @@
     window.__unki = {
       get state() { return state; },
       get game() { return g; },
+      get audio() { return [Sound.state, Sound.playing]; },
       finish(score = 2500) { if (g && state === 'play') { g.score = score; g.t = GAME_TIME - 0.01; } },
       tapGood() {
         if (!g) return false;
