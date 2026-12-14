@@ -12,7 +12,7 @@
     goldNote: 'Kata emas bernilai lebih',
     missNote: 'Lewatkan 5 kata positif, permainan juga berakhir.',
     goalNote: 'Bertahan 3 menit untuk menyelesaikan latihan! Poin kebaikanmu naik dan kamu dapat Kartu Hoki orisinal sebagai kenang-kenangan.',
-    start: 'Ayo naikkan hoki',
+    start: 'Tangkap satelit keberuntungan',
     language: 'Bahasa',
     bestLabel: 'Hoki terbaik',
     virtueLabel: 'Kebaikan',

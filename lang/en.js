@@ -12,7 +12,7 @@
     goldNote: 'Golden words are worth extra',
     missNote: 'Miss 5 positive words and it\'s also over.',
     goalNote: 'Last 3 minutes to complete the exercise! Your virtue rises and you receive an original Lucky Card as a souvenir.',
-    start: 'Go raise my luck',
+    start: 'Catch the Lucky Satellites',
     language: 'Language',
     bestLabel: 'Best luck',
     virtueLabel: 'Virtue',

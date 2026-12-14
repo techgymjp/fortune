@@ -378,8 +378,8 @@
     const c = {
       type, text, orb, R: orb.R, X, Y, z: Z_FAR, vz: (Z_FAR - Z_END) / passT,
       curve: (Math.random() - 0.5) * 0.5, spin: (Math.random() - 0.5) * 0.3, x: 0, y: 0, s: 0,
-      // 自転：約11秒で一周。言葉が正面に来たところから回り始める
-      spinA: Math.random() * Math.PI * 2, /* 向きはばらばら（自転の途中から現れる） */ spinV: (Math.random() < 0.5 ? -1 : 1) * (Math.PI * 2) / (9.5 + Math.random() * 3),
+      // 自転：約5秒で一周
+      spinA: Math.random() * Math.PI * 2, /* 向きはばらばら（自転の途中から現れる） */ spinV: (Math.random() < 0.5 ? -1 : 1) * (Math.PI * 2) / (4 + Math.random() * 1.5),
     };
     placeOrb(c);
     g.cards.push(c);
@@ -465,9 +465,18 @@
     const pts = Math.round((gold ? 50 : 10) * mult * dm);
     g.score += pts;
 
-    // ラッキーな演出：光の輪・星・クローバー・キラキラ
+    // ラッキーな演出：天から光が差し、玉が輝いて光の粒が運気（スコア）へ流れ込む
+    const big = gold ? 1.5 : 1, RR = c.R * c.s;
+    g.fx.push({ kind: 'beam', x: c.x, y: c.y, w: RR * 2.4 * big, life: gold ? 1.3 : 0.95, max: gold ? 1.3 : 0.95, gold });
+    g.fx.push({ kind: 'flare', x: c.x, y: c.y, r: RR * 3.2 * big, life: gold ? 0.9 : 0.6, max: gold ? 0.9 : 0.6, gold });
+    g.fx.push({ kind: 'rays', x: c.x, y: c.y, r: RR * 4.5 * big, life: gold ? 1.1 : 0.75, max: gold ? 1.1 : 0.75, rot: Math.random() * 6, vr: 1.6, gold });
+    for (let k = 0; k < (gold ? 18 : 9); k++) {
+      const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 160;
+      g.fx.push({ kind: 'mote', x: c.x, y: c.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: -k * 0.02, life: 2, max: 2, size: 2.5 + Math.random() * 2.5, gold });
+    }
+    g.flash = Math.max(g.flash, gold ? 0.35 : 0.1);
     g.rings.push({ x: c.x, y: c.y, r: 10, max: gold ? 160 : 70, life: gold ? 0.7 : 0.45, maxLife: gold ? 0.7 : 0.45, color: gold ? '#ffe27a' : '#fff6c8' });
-    g.fx.push({ kind: 'ghost', card: c, life: 0.3, max: 0.3 });
+    g.fx.push({ kind: 'ghost', card: c, life: 0.45, max: 0.45 });
     for (let k = 0; k < 12; k++) { // ガラスの破片
       const a = Math.random() * Math.PI * 2, sp = (80 + Math.random() * 200) * c.s;
       g.fx.push({ kind: 'shard', x: c.x + Math.cos(a) * c.R * c.s * 0.6, y: c.y + Math.sin(a) * c.R * c.s * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
@@ -544,6 +553,15 @@
       f.x += (f.vx || 0) * dt; f.y += (f.vy || 0) * dt;
       if (f.kind === 'star' || f.kind === 'emoji' || f.kind === 'shard') { f.vy += (f.kind === 'shard' ? 120 : 380) * dt; f.vx *= 0.98; }
       if (f.rot !== undefined) f.rot += f.vr * dt;
+      if (f.kind === 'mote') {
+        f.t += dt;
+        if (f.t > 0.22) {
+          const tx = W - 90, ty = 44, dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy) || 1;
+          f.vx += dx / d * 2600 * dt; f.vy += dy / d * 2600 * dt;
+          const damp = Math.pow(0.04, dt); f.vx *= damp; f.vy *= damp;
+          if (d < 20) { f.life = 0; g.scorePulse = Math.max(g.scorePulse, f.gold ? 1.2 : 0.8); }
+        } else { const damp = Math.pow(0.05, dt); f.vx *= damp; f.vy *= damp; }
+      }
       return f.life > 0;
     });
     g.rings = g.rings.filter((r) => { r.life -= dt; r.r = r.max * (1 - r.life / r.maxLife) + 10; return r.life > 0; });
@@ -989,7 +1007,59 @@
       ctx.beginPath(); ctx.arc(r.x, r.y, r.r * 0.7, 0, Math.PI * 2); ctx.stroke();
     });
     ctx.globalAlpha = 1;
+    // 光の演出（加算合成で明るく）
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     g.fx.forEach((f) => {
+      const k = f.life / f.max; // 1→0
+      if (f.kind === 'beam') {
+        // 天から差す光の柱
+        const a = Math.min(1, (1 - k) / 0.12) * Math.pow(k, 0.7);
+        const w = f.w * (0.55 + 0.45 * k);
+        const gr = ctx.createLinearGradient(f.x - w, 0, f.x + w, 0);
+        const col = f.gold ? '255,226,140' : '255,246,210';
+        gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.35, `rgba(${col},${0.35 * a})`);
+        gr.addColorStop(0.5, `rgba(255,255,255,${0.9 * a})`); gr.addColorStop(0.65, `rgba(${col},${0.35 * a})`); gr.addColorStop(1, `rgba(${col},0)`);
+        ctx.fillStyle = gr;
+        ctx.fillRect(f.x - w, 0, w * 2, f.y + w * 0.4);
+        // 柱の上から下へ流れる光
+        const vg = ctx.createLinearGradient(0, 0, 0, f.y);
+        vg.addColorStop(0, `rgba(${col},0)`); vg.addColorStop(1, `rgba(255,255,255,${0.35 * a})`);
+        ctx.fillStyle = vg; ctx.fillRect(f.x - w * 0.25, 0, w * 0.5, f.y);
+      } else if (f.kind === 'flare') {
+        const rr = f.r * (0.5 + 0.7 * (1 - k));
+        const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rr);
+        gr.addColorStop(0, `rgba(255,255,255,${0.95 * k})`);
+        gr.addColorStop(0.25, f.gold ? `rgba(255,220,120,${0.6 * k})` : `rgba(255,240,200,${0.5 * k})`);
+        gr.addColorStop(1, 'rgba(255,220,150,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(f.x, f.y, rr, 0, Math.PI * 2); ctx.fill();
+      } else if (f.kind === 'rays') {
+        // 回りながら広がる光の筋
+        const a = Math.min(1, (1 - k) / 0.15) * k, len = f.r * (0.6 + 0.4 * (1 - k));
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+        const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, len);
+        gr.addColorStop(0, `rgba(255,255,255,${0.8 * a})`); gr.addColorStop(1, f.gold ? 'rgba(255,200,80,0)' : 'rgba(255,240,200,0)');
+        ctx.fillStyle = gr;
+        const n = f.gold ? 16 : 12;
+        for (let j = 0; j < n; j++) {
+          const w = (j % 2 ? 0.05 : 0.09);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, len * (j % 2 ? 0.7 : 1), -w, w); ctx.closePath(); ctx.fill();
+          ctx.rotate(Math.PI * 2 / n);
+        }
+        ctx.restore();
+      } else if (f.kind === 'mote') {
+        const rr = f.size * 3;
+        const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rr);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, f.gold ? 'rgba(255,215,100,.8)' : 'rgba(255,240,190,.7)'); gr.addColorStop(1, 'rgba(255,220,150,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(f.x, f.y, rr, 0, Math.PI * 2); ctx.fill();
+        // 光の尾
+        ctx.strokeStyle = f.gold ? 'rgba(255,215,100,.5)' : 'rgba(255,245,210,.45)'; ctx.lineWidth = f.size * 0.9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - f.vx * 0.04, f.y - f.vy * 0.04); ctx.stroke();
+      }
+    });
+    ctx.restore();
+    g.fx.forEach((f) => {
+      if (f.kind === 'beam' || f.kind === 'flare' || f.kind === 'rays' || f.kind === 'mote') return;
       const a = Math.min(1, f.life / f.max * 1.4);
       if (f.kind === 'ghost') { drawWord(f.card, time, f.life / f.max, 1 + (1 - f.life / f.max) * 0.5); return; }
       ctx.save();

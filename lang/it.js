@@ -12,7 +12,7 @@
     goldNote: 'Le parole dorate valgono di più',
     missNote: 'Se ti sfuggono 5 parole positive, è finita lo stesso.',
     goalNote: "Resisti 3 minuti per completare l'esercizio! La tua virtù sale e ricevi una Carta Fortunata originale come ricordo.",
-    start: 'Aumenta la mia fortuna',
+    start: 'Prendi i satelliti fortunati',
     language: 'Lingua',
     bestLabel: 'Record',
     virtueLabel: 'Virtù',

@@ -12,7 +12,7 @@
     goldNote: '금색 말은 고득점',
     missNote: '긍정적인 말을 5번 놓쳐도 끝나요.',
     goalNote: '3분을 버티면 연습 완료! 덕이 오르고 기념으로 오리지널 행운 카드를 받아요.',
-    start: '운 올리러 가기',
+    start: '행운 위성을 잡자',
     language: '언어',
     bestLabel: '최고 운',
     virtueLabel: '덕',

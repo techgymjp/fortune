@@ -12,7 +12,7 @@
     goldNote: 'Altın kelimeler daha çok puan verir',
     missNote: '5 olumlu kelimeyi kaçırırsan da oyun biter.',
     goalNote: 'Egzersizi bitirmek için 3 dakika dayan! Erdemin artar ve hatıra olarak özel bir Şans Kartı kazanırsın.',
-    start: 'Şansımı yükselt',
+    start: 'Şans uydularını yakala',
     language: 'Dil',
     bestLabel: 'En iyi şans',
     virtueLabel: 'Erdem',

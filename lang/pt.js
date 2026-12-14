@@ -12,7 +12,7 @@
     goldNote: 'Palavras douradas valem mais',
     missNote: 'Deixar passar 5 palavras positivas também encerra o jogo.',
     goalNote: 'Aguente 3 minutos para completar o exercício! Sua virtude sobe e você ganha um Cartão da Sorte original de lembrança.',
-    start: 'Aumentar minha sorte',
+    start: 'Pegue os satélites da sorte',
     language: 'Idioma',
     bestLabel: 'Melhor sorte',
     virtueLabel: 'Virtude',

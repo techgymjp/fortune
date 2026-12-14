@@ -12,7 +12,7 @@
     goldNote: 'Las palabras doradas valen más',
     missNote: 'Si dejas pasar 5 palabras positivas, también pierdes.',
     goalNote: '¡Aguanta 3 minutos para completar el ejercicio! Tu virtud sube y recibes una Carta de la Suerte original de recuerdo.',
-    start: 'A subir mi suerte',
+    start: 'Atrapa los satélites de la suerte',
     language: 'Idioma',
     bestLabel: 'Mejor suerte',
     virtueLabel: 'Virtud',

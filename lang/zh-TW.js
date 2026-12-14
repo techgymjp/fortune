@@ -12,7 +12,7 @@
     goldNote: '金色詞語分數更高',
     missNote: '漏掉5個正面詞語也會結束。',
     goalNote: '撐過3分鐘就完成練習！德行提升，還能獲得原創幸運卡作為紀念。',
-    start: '去提升運氣',
+    start: '抓住幸運衛星',
     language: '語言',
     bestLabel: '最高運氣',
     virtueLabel: '德行',

@@ -12,7 +12,7 @@
     goldNote: 'Từ màu vàng được nhiều điểm',
     missNote: 'Bỏ lỡ 5 từ tích cực cũng thua.',
     goalNote: 'Trụ vững 3 phút để hoàn thành bài tập! Điểm phẩm chất tăng và bạn nhận Thẻ May Mắn độc đáo làm quà lưu niệm.',
-    start: 'Đi tăng vận may',
+    start: 'Bắt lấy vệ tinh may mắn',
     language: 'Ngôn ngữ',
     bestLabel: 'Vận may cao nhất',
     virtueLabel: 'Phẩm chất',
