@@ -375,7 +375,8 @@
         emoji: pick(gold ? ['🍀', '⭐', '✨', '🌈'] : ['🍀', '✨', '⭐']),
       });
     }
-    g.texts.push({ x: c.x, y: c.y - 8, text: dm > 1.05 ? `+${pts}  ×${dm.toFixed(1)}` : `+${pts}`, color: gold ? '#ffe27a' : '#fff', life: 1, max: 1, size: gold ? 34 : 26, pop: true });
+    // 得点の数字は景色の邪魔になるので出さず、上の合計スコアだけを光らせる
+    g.scorePulse = gold ? 1.4 : 1;
     if (gold) {
       g.flash = 0.35;
       g.texts.push({ x: W / 2, y: H / 2 - 80, text: `✨ ${c.text} ✨`, color: '#fff3b0', life: 1.4, max: 1.4, size: 32, pop: true });
@@ -441,6 +442,7 @@
     if (g.banner) { g.banner.life -= dt; if (g.banner.life <= 0) g.banner = null; }
     if (g.shake > 0) g.shake -= dt;
     if (g.flash > 0) g.flash -= dt;
+    if (g.scorePulse > 0) g.scorePulse = Math.max(0, g.scorePulse - dt * 3);
 
     if (state === 'over' || state === 'complete') {
       g.endTimer -= dt;
@@ -810,7 +812,16 @@
     ctx.font = FONT(12); ctx.fillStyle = '#f4c95d';
     ctx.fillText(t('hudLuck'), W - 60, 20);
     ctx.font = FONT(26); ctx.fillStyle = '#fff';
-    ctx.fillText(g.score, W - 60, 52);
+    if (g.scorePulse > 0) {
+      const k = g.scorePulse;
+      ctx.save();
+      ctx.translate(W - 60, 52);
+      ctx.scale(1 + 0.18 * Math.min(1, k), 1 + 0.18 * Math.min(1, k));
+      ctx.shadowColor = 'rgba(255,226,122,.9)'; ctx.shadowBlur = 14 * Math.min(1, k);
+      ctx.fillStyle = k > 0.05 ? '#fff3b0' : '#fff';
+      ctx.fillText(g.score, 0, 0);
+      ctx.restore();
+    } else ctx.fillText(g.score, W - 60, 52);
 
     // 次の運勢までのゲージ
     const bx = 14, by = 64, bw = W - 28 - 46, bh = 8;
