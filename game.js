@@ -12,12 +12,13 @@
   const MISS_PENALTY = 80; // ポジティブな言葉を見逃すと運気が下がる
   const LET_GO_POINTS = 5; // 悪い言葉を素通りさせて忘れると少し運気が上がる
   // 徳を積むほど「ことばレベル」が上がり、難しい言葉が混ざる
-  const LEVEL_MIN = [0, 30, 80, 150, 250, 400];
+  // 徳 = ゲームクリア（3分間やり抜いた）回数。プレイ中の運勢とは関係しない
+  const LEVEL_MIN = [0, 2, 5, 9, 14, 20]; // ことばレベルが上がるクリア回数
   const LEVEL_MIX = [ // [hard, expert] の割合
     [0, 0], [0.25, 0], [0.45, 0], [0.5, 0.15], [0.45, 0.35], [0.4, 0.55],
   ];
-  // 徳が上がるごとに、言葉の玉が通過するスピードを少しずつ速くする（徳40ごとに約+4%、最大+60%）
-  const virtueSpeed = (virtue) => 1 + Math.min(0.6, virtue * 0.001);
+  // 徳（クリア回数）が上がるごとに、言葉の玉が通過するスピードを少しずつ速くする（1回ごとに+4%、最大+60%）
+  const virtueSpeed = (virtue) => 1 + Math.min(0.6, virtue * 0.04);
   const levelOf = (virtue) => { let l = 1; LEVEL_MIN.forEach((m, i) => { if (virtue >= m) l = i + 1; }); return l; };
   const SANS = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans","Noto Sans Thai","Noto Sans Arabic","Meiryo",Tahoma,sans-serif';
   const SERIF = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
@@ -49,8 +50,9 @@
   const store = {
     get best() { return Number(localStorage.getItem(SK + 'best')) || 0; },
     set best(v) { localStorage.setItem(SK + 'best', String(v)); },
-    get virtue() { return Number(localStorage.getItem(SK + 'virtue')) || 0; },
-    set virtue(v) { localStorage.setItem(SK + 'virtue', String(v)); },
+    // 以前の方式（運勢に応じて増える）の値と混ざらないよう、新しい保存先を使う
+    get virtue() { return Number(localStorage.getItem(SK + 'toku')) || 0; },
+    set virtue(v) { localStorage.setItem(SK + 'toku', String(v)); },
     get cards() {
       try { return JSON.parse(localStorage.getItem(SK + 'cards')) || { count: 0, last: '' }; } catch (e) { return { count: 0, last: '' }; }
     },
@@ -1030,7 +1032,7 @@
     $('cardSection').classList.toggle('hidden', !g.completed);
     lastShare = t('shareText', { rank: rankLabel(r), score });
     if (g.completed) {
-      const gain = 10 + r * 5;
+      const gain = 1; // クリア1回につき徳+1
       const before = levelOf(store.virtue);
       store.virtue = store.virtue + gain;
       const after = levelOf(store.virtue);
