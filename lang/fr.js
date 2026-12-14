@@ -5,7 +5,7 @@
   ui: {
     appTitle: 'Booste ta chance',
     tagline: 'Un exercice de mots porte-bonheur',
-    leadGood: 'Touche les mots positifs qui tombent pour booster ta chance.',
+    leadGood: "Touche les sphères de verre aux mots positifs qui tournent en orbite pour augmenter ta chance.",
     leadBad: "Touche un mot négatif et c'est perdu !",
     tapIt: 'Touche !',
     dontTouch: 'Pas touche !',
@@ -69,6 +69,10 @@
     shareCard: 'Partager la carte',
     rankDown: "La chance baisse…",
     howStart: "Tu commences à « {start} ». Si tu laisses passer des mots positifs, ta chance baisse et peut tomber à « {a} » ou « {b} ».",
+    letGo: "Oublié",
+    motto: "Attrape les bons mots, ne les laisse pas filer. Laisse passer les mauvais et oublie-les.",
+    howDistance: "Plus tu les attrapes loin et petites, plus tu gagnes de points (jusqu’à ×3). Laisser passer un mauvais mot et l’oublier augmente un peu ta chance.",
+    howSwipe: "Glisse pour changer l’orbite du satellite (gauche/droite pour tourner, haut/bas pour avancer). La Terre, le Soleil et la Lune sont affichés tels qu’ils sont au moment où tu joues.",
     shareComplete: "J'ai réussi l'exercice de 3 minutes et reçu une Carte Chance !",
   },
   ranks: [

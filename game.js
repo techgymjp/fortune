@@ -10,16 +10,15 @@
   const RANK_MIN = [0, 150, 400, 800, 1300, 2000, 3000, 4200];
   const START_RANK = 2; // 末吉からスタート
   const MISS_PENALTY = 80; // ポジティブな言葉を見逃すと運気が下がる
+  const LET_GO_POINTS = 5; // 悪い言葉を素通りさせて忘れると少し運気が上がる
   // 徳を積むほど「ことばレベル」が上がり、難しい言葉が混ざる
   const LEVEL_MIN = [0, 30, 80, 150, 250, 400];
   const LEVEL_MIX = [ // [hard, expert] の割合
     [0, 0], [0.25, 0], [0.45, 0], [0.5, 0.15], [0.45, 0.35], [0.4, 0.55],
   ];
+  // 徳が上がるごとに、言葉の玉が通過するスピードを少しずつ速くする（徳40ごとに約+4%、最大+60%）
+  const virtueSpeed = (virtue) => 1 + Math.min(0.6, virtue * 0.001);
   const levelOf = (virtue) => { let l = 1; LEVEL_MIN.forEach((m, i) => { if (virtue >= m) l = i + 1; }); return l; };
-  const SKY = [
-    ['#0b0a1a', '#1c1838'], ['#111030', '#2a2350'], ['#1a1a4a', '#3b2f66'], ['#22306a', '#5b3f7a'],
-    ['#2f4a8f', '#a0587a'], ['#3f6fb5', '#e08a6a'], ['#5a9ad6', '#f3b46a'], ['#f0b84a', '#fff1b0'],
-  ];
   const SANS = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans","Noto Sans Thai","Noto Sans Arabic","Meiryo",Tahoma,sans-serif';
   const SERIF = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
   const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
@@ -219,13 +218,14 @@
   // ===== 状態 =====
   let state = 'title'; // title | play | over | complete | result
   let g = null;
-  const stars = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.8, r: Math.random() * 1.5 + 0.3, p: Math.random() * 6 }));
+  const stars = Array.from({ length: 170 }, () => ({ x: Math.random() * W, y: Math.random() * 470, r: Math.random() * 1.5 + 0.3, p: Math.random() * 6 }));
 
   function newGame() {
     return {
       t: 0, score: RANK_MIN[START_RANK], lives: MAX_LIVES, combo: 0, maxCombo: 0, tapped: 0, goldTapped: [], allTapped: [],
       cards: [], fx: [], texts: [], rings: [], spawnTimer: 0.4, rank: START_RANK, banner: null, shake: 0, flash: 0,
       overReason: '', endTimer: 0, completed: false, paused: false, level: levelOf(store.virtue),
+      speedK: virtueSpeed(store.virtue),
     };
   }
   function rankIndex(score) {
@@ -234,7 +234,14 @@
     return r;
   }
 
-  // ===== 言葉の生成 =====
+  // ===== 言葉の玉（ガラス玉）の生成 =====
+  // 玉は地平線と同じ弧を描く衛星軌道を巡回し、画面を横切っていく。
+  // 良い言葉は素通りさせずにキャッチ、悪い言葉は素通りさせて忘れる。
+  // 玉は遠く（地平線のあたり）から小さく現れ、衛星軌道を描きながら近づいて横を通り過ぎる。
+  // 遠くて小さいうちにキャッチするほど高得点。
+  const ORB_RES = Math.min(3, Math.max(2, window.devicePixelRatio || 1)) * 1.6;
+  const Z_FAR = 3.0, Z_REF = 1.6, Z_END = 1.0, PERSP = 300;
+  const VP = { x: W / 2, y: 430 - 70 }; // 玉がやってくる遠くの一点（地平線の少し上）
   function spawnWord() {
     const tt = g.t, words = I18N.pack.words;
     const badRatio = Math.min(0.45, 0.27 + tt * 0.001 + (g.level - 1) * 0.015);
@@ -248,37 +255,86 @@
     else if (r < 0.06 + badRatio) { type = 'bad'; text = pick(tier.bad); }
     else { type = 'good'; text = pick(tier.good); }
 
-    let size = 22;
-    ctx.font = FONT(size);
-    let w = ctx.measureText(text).width;
-    while (w > W - 70 && size > 14) { size -= 1; ctx.font = FONT(size); w = ctx.measureText(text).width; }
-    w += 30;
-    const h = 46;
-    let x = 0;
-    for (let i = 0; i < 12; i++) {
-      x = w / 2 + 8 + Math.random() * (W - w - 16);
-      if (g.cards.every((c) => c.y > HUD_H + 120 || Math.abs(c.x - x) > (c.w + w) / 2 + 6)) break;
+    const orb = GlassOrb.make(text, { gold: type === 'gold', scale: ORB_RES });
+    // 軌道：遠くの一点のまわりから、外側へ弧を描いて近づく
+    let X = 0, Y = 0;
+    for (let i = 0; i < 10; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      X = Math.cos(ang) * (0.25 + Math.random() * 0.75);
+      Y = Math.sin(ang) * (0.2 + Math.random() * 0.55) + 0.12;
+      if (g.cards.every((c) => c.z < Z_FAR - 1.2 || Math.hypot(c.X - X, c.Y - Y) > 0.5)) break;
     }
-    // 3分間で徐々に速く
-    const speed = Math.min(230, 75 + tt * 0.95) * (1 + (g.level - 1) * 0.04) * (0.85 + Math.random() * 0.3);
-    g.cards.push({
-      type, text, size, w, h, x, baseX: x, y: HUD_H - h, vy: speed,
-      sway: Math.random() < 0.25 + Math.min(0.4, tt / 300) ? 10 + Math.random() * 20 : 0,
-      phase: Math.random() * Math.PI * 2, rot: (Math.random() - 0.5) * 0.12,
-    });
+    // 通過にかかる時間：3分間で短くなり、徳が上がるほど速くなる
+    const passT = Math.max(3.6, 8.5 - tt * 0.026) / g.speedK * (0.85 + Math.random() * 0.3);
+    const c = {
+      type, text, orb, R: orb.R, X, Y, z: Z_FAR, vz: (Z_FAR - Z_END) / passT,
+      curve: (Math.random() - 0.5) * 0.5, spin: (Math.random() - 0.5) * 0.3, x: 0, y: 0, s: 0,
+      // 自転：約6秒で一周。言葉が正面に来たところから回り始める
+      spinA: -0.6 + Math.random() * 1.2, spinV: (Math.random() < 0.5 ? -1 : 1) * (Math.PI * 2) / (5 + Math.random() * 2.5),
+    };
+    placeOrb(c);
+    g.cards.push(c);
   }
+  function placeOrb(c) {
+    const k = (Z_FAR - c.z) / (Z_FAR - Z_END); // 0=遠い, 1=すぐそば
+    const X = c.X + c.curve * k, Y = c.Y - c.curve * 0.4 * k; // 衛星軌道のようにゆるく曲がる
+    c.x = VP.x + X * PERSP / c.z;
+    c.y = VP.y - Y * PERSP / c.z;
+    c.s = Z_REF / c.z;
+  }
+  // 遠いほど高い倍率（最大×3）
+  const distanceMult = (c) => Math.round((1 + 2 * Math.max(0, Math.min(1, (c.z - 1.2) / (Z_FAR - 1.4)))) * 10) / 10;
 
   // ===== 入力 =====
+  // 指を動かさずに離したらタップ、動かしたらスワイプ（軌道を変える）。
+  // スワイプの途中でネガティブな言葉に触れても、ゲームオーバーにはならない。
+  const drag = { active: false, id: null, sx: 0, sy: 0, lx: 0, ly: 0, lt: 0, moved: false, start: 0 };
+  const toLogical = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    return { x: (e.clientX - rect.left) / scale, y: (e.clientY - rect.top) / scale };
+  };
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (state !== 'play' || g.paused) return;
-    const rect = canvas.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / scale, py = (e.clientY - rect.top) / scale;
-    for (let i = g.cards.length - 1; i >= 0; i--) {
-      const c = g.cards[i];
-      if (Math.abs(px - c.x) <= c.w / 2 + 4 && Math.abs(py - c.y) <= c.h / 2 + 4) { hitWord(c, i); return; }
-    }
+    if (drag.active) return;
+    const p = toLogical(e);
+    Object.assign(drag, { active: true, id: e.pointerId, sx: p.x, sy: p.y, lx: p.x, ly: p.y, lt: performance.now(), moved: false, start: performance.now() });
+    orbit.vTurn = 0; orbit.vAdv = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 無視 */ }
   });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    const p = toLogical(e);
+    if (!drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) > 12) drag.moved = true;
+    if (drag.moved && state !== 'result') {
+      const dx = p.x - drag.lx, dy = p.y - drag.ly, now = performance.now(), dt = Math.max(0.008, (now - drag.lt) / 1000);
+      // 左右：進行方向を変える／上下：軌道に沿って前後に進む
+      const turn = -dx * 0.004, adv = dy * 0.0007;
+      turnOrbit(turn);
+      orbit.u += adv;
+      orbit.vTurn = turn / dt; orbit.vAdv = adv / dt;
+      drag.lt = now;
+    }
+    drag.lx = p.x; drag.ly = p.y;
+  });
+  function endDrag(e) {
+    if (!drag.active || e.pointerId !== drag.id) return;
+    drag.active = false;
+    if (performance.now() - drag.lt > 120) { orbit.vTurn = 0; orbit.vAdv = 0; } // 止めてから離した
+    orbit.vTurn = Math.max(-2, Math.min(2, orbit.vTurn));
+    orbit.vAdv = Math.max(-0.3, Math.min(0.3, orbit.vAdv));
+    if (drag.moved || e.type === 'pointercancel') return;
+    if (state !== 'play' || g.paused) return;
+    // タップ：指を置いた位置と離した位置の両方で判定（言葉は落ち続けているため）
+    const p = toLogical(e);
+    for (const q of [p, { x: drag.sx, y: drag.sy }]) {
+      for (let i = g.cards.length - 1; i >= 0; i--) {
+        const c = g.cards[i];
+        if (Math.hypot(q.x - c.x, q.y - c.y) <= c.R * c.s + 6) { hitWord(c, i); return; }
+      }
+    }
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
 
   const LUCKY_COLORS = ['#ffd54f', '#ff8a65', '#f48fb1', '#81d4fa', '#a5d6a7', '#ce93d8', '#fff'];
   function hitWord(c, i) {
@@ -294,12 +350,18 @@
     g.allTapped.push(c.text);
     const mult = comboMult();
     const gold = c.type === 'gold';
-    const pts = Math.round((gold ? 50 : 10) * mult);
+    const dm = distanceMult(c);
+    const pts = Math.round((gold ? 50 : 10) * mult * dm);
     g.score += pts;
 
     // ラッキーな演出：光の輪・星・クローバー・キラキラ
     g.rings.push({ x: c.x, y: c.y, r: 10, max: gold ? 160 : 70, life: gold ? 0.7 : 0.45, maxLife: gold ? 0.7 : 0.45, color: gold ? '#ffe27a' : '#fff6c8' });
-    g.fx.push({ kind: 'ghost', card: c, life: 0.35, max: 0.35 });
+    g.fx.push({ kind: 'ghost', card: c, life: 0.3, max: 0.3 });
+    for (let k = 0; k < 12; k++) { // ガラスの破片
+      const a = Math.random() * Math.PI * 2, sp = (80 + Math.random() * 200) * c.s;
+      g.fx.push({ kind: 'shard', x: c.x + Math.cos(a) * c.R * c.s * 0.6, y: c.y + Math.sin(a) * c.R * c.s * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 0.8, max: 0.8, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, size: 4 + Math.random() * 6, color: c.orb.light });
+    }
     const n = gold ? 34 : 14;
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2, s = 90 + Math.random() * (gold ? 320 : 220);
@@ -311,7 +373,7 @@
         emoji: pick(gold ? ['🍀', '⭐', '✨', '🌈'] : ['🍀', '✨', '⭐']),
       });
     }
-    g.texts.push({ x: c.x, y: c.y - 8, text: `+${pts}`, color: gold ? '#ffe27a' : '#fff', life: 1, max: 1, size: gold ? 34 : 26, pop: true });
+    g.texts.push({ x: c.x, y: c.y - 8, text: dm > 1.05 ? `+${pts}  ×${dm.toFixed(1)}` : `+${pts}`, color: gold ? '#ffe27a' : '#fff', life: 1, max: 1, size: gold ? 34 : 26, pop: true });
     if (gold) {
       g.flash = 0.35;
       g.texts.push({ x: W / 2, y: H / 2 - 80, text: `✨ ${c.text} ✨`, color: '#fff3b0', life: 1.4, max: 1.4, size: 32, pop: true });
@@ -343,6 +405,7 @@
 
   function endGame(kind, reason) {
     state = kind; // over | complete
+    saveOrbit(); // この地点が次のスタート地点になる
     g.overReason = reason;
     g.completed = kind === 'complete';
     g.endTimer = kind === 'complete' ? 2.6 : 1.8;
@@ -362,11 +425,12 @@
 
   // ===== 更新 =====
   function update(dt) {
+    updateOrbit(dt, state === 'play' && !(g && g.paused));
     if (!g) return;
     g.fx = g.fx.filter((f) => {
       f.life -= dt;
       f.x += (f.vx || 0) * dt; f.y += (f.vy || 0) * dt;
-      if (f.kind === 'star' || f.kind === 'emoji') { f.vy += 380 * dt; f.vx *= 0.98; }
+      if (f.kind === 'star' || f.kind === 'emoji' || f.kind === 'shard') { f.vy += (f.kind === 'shard' ? 120 : 380) * dt; f.vx *= 0.98; }
       if (f.rot !== undefined) f.rot += f.vr * dt;
       return f.life > 0;
     });
@@ -398,16 +462,29 @@
     }
     for (let i = g.cards.length - 1; i >= 0; i--) {
       const c = g.cards[i];
-      c.y += c.vy * dt;
-      if (c.sway) c.x = Math.max(c.w / 2 + 4, Math.min(W - c.w / 2 - 4, c.baseX + Math.sin(g.t * 2 + c.phase) * c.sway));
-      if (c.y - c.h / 2 > H) {
+      c.z -= c.vz * dt;
+      c.spinA += c.spinV * dt;
+      placeOrb(c);
+      const rr = c.R * c.s;
+      const gone = c.z <= Z_END || c.x < -rr || c.x > W + rr || c.y < HUD_H - 14 - rr || c.y > H + rr;
+      if (gone) {
         g.cards.splice(i, 1);
-        if (c.type !== 'bad') {
+        if (c.type === 'bad') {
+          // 悪い言葉は素通りさせて忘れる：星屑になって消える
+          g.score += LET_GO_POINTS;
+          const ex = Math.min(W - 50, Math.max(50, c.x)), ey = Math.min(H - 30, Math.max(HUD_H + 10, c.y));
+          g.texts.push({ x: ex, y: ey, text: `${t('letGo')} +${LET_GO_POINTS}`, color: 'rgba(200,215,255,.9)', life: 1, max: 1, size: 14 });
+          for (let k = 0; k < 10; k++) {
+            g.fx.push({ kind: 'dust', x: ex, y: ey + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 30, life: 1.2, max: 1.2, size: 1 + Math.random() * 1.5 });
+          }
+          const nr = rankIndex(g.score);
+          if (nr > g.rank) { g.rank = nr; g.banner = { text: `${t('rankUp')}  ${rankLabel(nr)}`, life: 1.6, max: 1.6 }; sfx.rankUp(); }
+        } else {
           g.lives--;
           g.combo = 0;
           sfx.miss();
           g.score = Math.max(0, g.score - MISS_PENALTY);
-          g.texts.push({ x: Math.min(W - 90, Math.max(90, c.x)), y: H - 40, text: `${t('missed')}: ${c.text}  -${MISS_PENALTY}`, color: '#b9bcff', life: 1.2, max: 1.2, size: 16 });
+          g.texts.push({ x: Math.min(W - 90, Math.max(90, c.x)), y: Math.min(H - 40, Math.max(HUD_H + 10, c.y)), text: `${t('missed')}: ${c.text}  -${MISS_PENALTY}`, color: '#b9bcff', life: 1.2, max: 1.2, size: 16 });
           const nr = rankIndex(g.score);
           if (nr < g.rank) {
             g.rank = nr;
@@ -425,44 +502,236 @@
     const ch = (s) => Math.round(((pa >> s) & 255) + ((((pb >> s) & 255) - ((pa >> s) & 255)) * k));
     return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
   }
-  let skyT = 0;
+  let skyT = START_RANK;
+  // ===== 背景：高度400kmの人工衛星から見た地球と宇宙 =====
+  const HORIZON_Y = 430; // 画面中央での地平線の高さ
+  let earth = null;
+  try { earth = EarthView.create({ viewW: W, viewH: H, altitudeKm: 400, horizonY: HORIZON_Y, hfovDeg: 74, res: 1 }); } catch (e) { earth = null; }
+
+  // ----- 衛星軌道：本物の軌道（高度400km・傾斜角51.6°・約90分で一周）を再現 -----
+  // 慣性空間での軌道面（P, Q）を u だけ進め、地球の自転（恒星時）で地球固定座標に直す。
+  // スワイプで軌道を変えられ、ゲーム終了時の地点が次のスタート地点になる。
+  const ORBIT_SPEED = (Math.PI * 2) / (90 * 60); // rad/秒
+  const v3 = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    rotZ: (a, th) => [a[0] * Math.cos(th) - a[1] * Math.sin(th), a[0] * Math.sin(th) + a[1] * Math.cos(th), a[2]],
+  };
+  const gmstNow = () => {
+    const d = Date.now() / 86400000 + 2440587.5 - 2451545.0;
+    return ((((280.46061837 + 360.98564736629 * d) % 360) + 360) % 360) * Math.PI / 180;
+  };
+  function latLonVec(latDeg, lonDeg) {
+    const la = latDeg * Math.PI / 180, lo = lonDeg * Math.PI / 180;
+    return [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
+  }
+  // 地球固定座標の真下の点と進行方向から、慣性空間の軌道をつくる
+  function orbitFrom(nadirE, headingE) {
+    const gm = gmstNow();
+    return { P: v3.norm(v3.rotZ(nadirE, gm)), Q: v3.norm(v3.rotZ(headingE, gm)), u: 0, vTurn: 0, vAdv: 0 };
+  }
+  function defaultOrbit() {
+    // 日本の上空、国際宇宙ステーションと同じ傾斜角51.6°で北東へ向かう
+    const lat = 35.7, lon = 139.7, inc = 51.6 * Math.PI / 180;
+    const n = latLonVec(lat, lon);
+    const east = [-Math.sin(lon * Math.PI / 180), Math.cos(lon * Math.PI / 180), 0];
+    const north = v3.cross(n, east);
+    const az = Math.asin(Math.min(1, Math.cos(inc) / Math.cos(lat * Math.PI / 180)));
+    return orbitFrom(n, v3.add(v3.mul(north, Math.cos(az)), v3.mul(east, Math.sin(az))));
+  }
+  let orbit = (() => {
+    try {
+      const o = JSON.parse(localStorage.getItem(SK + 'orbit2'));
+      if (o && Array.isArray(o.n) && Array.isArray(o.h)) return orbitFrom(o.n, o.h);
+    } catch (e) { /* 初回 */ }
+    return defaultOrbit();
+  })();
+  // 現在の真下の点・進行方向・右方向（地球固定座標）
+  function orbitFrame() {
+    const gm = gmstNow();
+    const c = Math.cos(orbit.u), s = Math.sin(orbit.u);
+    const ni = v3.add(v3.mul(orbit.P, c), v3.mul(orbit.Q, s));
+    const hi = v3.add(v3.mul(orbit.P, -s), v3.mul(orbit.Q, c));
+    const n = v3.norm(v3.rotZ(ni, -gm)), h = v3.norm(v3.rotZ(hi, -gm));
+    return { n, h, r: v3.cross(h, n) };
+  }
+  function saveOrbit() {
+    const f = orbitFrame();
+    localStorage.setItem(SK + 'orbit2', JSON.stringify({ n: f.n, h: f.h }));
+    orbit = orbitFrom(f.n, f.h);
+  }
+  // 進行方向を変える（スワイプ左右）
+  function turnOrbit(phi) {
+    const c = Math.cos(orbit.u), s = Math.sin(orbit.u);
+    const ni = v3.add(v3.mul(orbit.P, c), v3.mul(orbit.Q, s));
+    const hi = v3.add(v3.mul(orbit.P, -s), v3.mul(orbit.Q, c));
+    const ri = v3.cross(hi, ni);
+    orbit.P = ni;
+    orbit.Q = v3.norm(v3.add(v3.mul(hi, Math.cos(phi)), v3.mul(ri, Math.sin(phi))));
+    orbit.u = 0;
+  }
+  function updateOrbit(dt, moving) {
+    if (moving) orbit.u += ORBIT_SPEED * dt;
+    if (!drag.active) {
+      if (Math.abs(orbit.vTurn) > 1e-4) turnOrbit(orbit.vTurn * dt);
+      orbit.u += orbit.vAdv * dt;
+      const k = Math.exp(-dt * 2.2);
+      orbit.vTurn *= k; orbit.vAdv *= k;
+    }
+  }
+  function orbitPosition(f) {
+    const lat = Math.asin(f.n[2]) * 180 / Math.PI, lon = Math.atan2(f.n[1], f.n[0]) * 180 / Math.PI;
+    return `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'}  ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}  ALT 400km`;
+  }
+  const toLocal = (v, f) => [v3.dot(v, f.r), v3.dot(v, f.n), v3.dot(v, f.h)];
+
+  // ----- 月（満ち欠けつき）-----
+  const moonCanvas = document.createElement('canvas');
+  const MOON_PX = 64;
+  moonCanvas.width = moonCanvas.height = MOON_PX;
+  const moonTex = (() => {
+    // 海（暗い模様）とクレーター
+    const a = new Float32Array(MOON_PX * MOON_PX);
+    const blobs = [[-0.25, -0.2, 0.32], [0.2, -0.3, 0.22], [0.1, 0.15, 0.28], [-0.35, 0.3, 0.18], [0.35, 0.1, 0.15]];
+    for (let y = 0; y < MOON_PX; y++) {
+      for (let x = 0; x < MOON_PX; x++) {
+        const u = (x + 0.5) / MOON_PX * 2 - 1, v = (y + 0.5) / MOON_PX * 2 - 1;
+        let m = 0;
+        blobs.forEach(([bx, by, br]) => { const d = Math.hypot(u - bx, v - by) / br; if (d < 1) m = Math.max(m, (1 - d * d) * 0.45); });
+        a[y * MOON_PX + x] = 1 - m + (Math.sin(u * 37) * Math.sin(v * 41)) * 0.03;
+      }
+    }
+    return a;
+  })();
+  let moonKey = '';
+  function renderMoon(sunCam) {
+    const key = sunCam.map((v) => v.toFixed(2)).join();
+    if (key === moonKey) return;
+    moonKey = key;
+    const mc = moonCanvas.getContext('2d');
+    const img = mc.createImageData(MOON_PX, MOON_PX);
+    for (let y = 0; y < MOON_PX; y++) {
+      for (let x = 0; x < MOON_PX; x++) {
+        const u = (x + 0.5) / MOON_PX * 2 - 1, v = -((y + 0.5) / MOON_PX * 2 - 1);
+        const d2 = u * u + v * v, o = (y * MOON_PX + x) * 4;
+        if (d2 > 1) { img.data[o + 3] = 0; continue; }
+        const nz = -Math.sqrt(1 - d2); // カメラの方を向く面
+        const l = Math.max(0, u * sunCam[0] + v * sunCam[1] + nz * sunCam[2]);
+        const b = (0.05 + 0.95 * Math.pow(l, 0.8)) * moonTex[y * MOON_PX + x] * 235;
+        img.data[o] = b; img.data[o + 1] = b * 0.98; img.data[o + 2] = b * 0.93;
+        img.data[o + 3] = 255 * Math.min(1, (1 - Math.sqrt(d2)) * MOON_PX / 2);
+      }
+    }
+    mc.putImageData(img, 0, 0);
+  }
+
+  let earthCost = 0, astro = null, astroAt = 0, lastFrame = null;
   function drawBackground(time) {
-    const score = g ? g.score : 0;
+    const score = g ? g.score : RANK_MIN[START_RANK];
     const r = rankIndex(score);
     const target = r < RANK_MIN.length - 1 ? r + (score - RANK_MIN[r]) / (RANK_MIN[r + 1] - RANK_MIN[r]) : RANK_MIN.length - 1;
     skyT += (target - skyT) * 0.05;
-    const i = Math.min(SKY.length - 2, Math.floor(skyT)), f = Math.min(1, skyT - i);
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, lerpColor(SKY[i][0], SKY[i + 1][0], f));
-    grad.addColorStop(1, lerpColor(SKY[i][1], SKY[i + 1][1], f));
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+    const luck = Math.min(1, Math.max(0, skyT / 7)); // 運気が高いほど大気の光が強くなる
 
-    const starA = Math.max(0, 1 - skyT / 6);
+    // 太陽と月の位置（現在時刻）
+    const now = Date.now();
+    if (!astro || now - astroAt > 1000) { astro = Astro.at(new Date(now)); astroAt = now; }
+    const f = orbitFrame();
+    const sunL = toLocal(astro.sun, f), moonL = toLocal(astro.moon, f);
+
+    // 宇宙空間
+    ctx.fillStyle = '#01020a';
+    ctx.fillRect(0, 0, W, H);
+    // 天の川
+    const mw = ctx.createLinearGradient(0, 0, W, HORIZON_Y);
+    mw.addColorStop(0.2, 'rgba(120,110,170,0)');
+    mw.addColorStop(0.5, 'rgba(150,140,200,.10)');
+    mw.addColorStop(0.8, 'rgba(120,110,170,0)');
+    ctx.fillStyle = mw;
+    ctx.fillRect(0, 0, W, HORIZON_Y);
+    // 星（軌道の向きに合わせて流れる）
+    const heading = Math.atan2(f.h[1], f.h[0]), par = (orbit.u + heading) * 160;
     ctx.fillStyle = '#fff';
-    stars.forEach((s) => {
-      ctx.globalAlpha = starA * (0.5 + 0.5 * Math.sin(time * 2 + s.p));
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    stars.forEach((st) => {
+      ctx.globalAlpha = 0.45 + 0.55 * Math.sin(time * 2 + st.p) ** 2;
+      const x = (((st.x - par) % W) + W) % W;
+      ctx.beginPath(); ctx.arc(x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
     });
     ctx.globalAlpha = 1;
 
-    // 昇る太陽（運気とともに上がる）
-    const sunY = H - 40 - Math.min(1, skyT / 7) * 220;
-    const glow = ctx.createRadialGradient(W / 2, sunY, 10, W / 2, sunY, 260);
-    glow.addColorStop(0, `rgba(255,246,200,${0.2 + skyT * 0.09})`);
-    glow.addColorStop(1, 'rgba(255,200,100,0)');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = `rgba(255,236,170,${0.25 + skyT * 0.09})`;
-    ctx.beginPath(); ctx.arc(W / 2, sunY, 46, 0, Math.PI * 2); ctx.fill();
+    // 月
+    const mp = earth && earth.project(moonL);
+    if (mp && mp.y < H) {
+      const sunCam = sunL;
+      // 月面の座標系（右, 上, 手前）で太陽の向きを表す
+      const mdir = v3.norm(moonL);
+      const right = v3.norm(v3.cross([0, 1, 0], mdir).map((v) => -v));
+      const up = v3.cross(mdir, right);
+      renderMoon([v3.dot(sunCam, right), v3.dot(sunCam, up), -v3.dot(sunCam, mdir)]);
+      const mr = 15;
+      const mg = ctx.createRadialGradient(mp.x, mp.y, mr, mp.x, mp.y, mr * 3);
+      mg.addColorStop(0, `rgba(220,225,255,${0.12 * astro.phase + 0.03})`);
+      mg.addColorStop(1, 'rgba(220,225,255,0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(mp.x, mp.y, mr * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(moonCanvas, mp.x - mr, mp.y - mr, mr * 2, mr * 2);
+    }
 
-    // なだらかな丘
-    const hills = [['rgba(20,24,60,.55)', H - 110, 30, 0.012], ['rgba(14,16,40,.75)', H - 70, 24, 0.018]];
-    hills.forEach(([col, base, amp, fr], k) => {
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.moveTo(0, H);
-      for (let x = 0; x <= W; x += 12) ctx.lineTo(x, base + Math.sin(x * fr + k * 2) * amp);
-      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
-    });
+    // 太陽（地球の向こうにあるときは地球に隠れる）
+    const sp = earth && earth.project(sunL);
+    if (sp) drawSun(sp, 1, time);
+
+    // 地球（陸地・海・雲・夜景・大気）
+    if (earth) {
+      const t0 = performance.now();
+      earth.draw(ctx, { nadir: f.n, heading: f.h, sun: sunL, time, glow: 0.75 + luck * 0.6, moon: Math.sin(astro.phase * Math.PI / 2) ** 2 * (moonL[1] > -0.2 ? 1 : 0.4) });
+      earthCost = earthCost * 0.95 + (performance.now() - t0) * 0.05;
+      if (earthCost > 14 && earth.res > 0.5) { earth.setRes(earth.res > 0.75 ? 0.75 : 0.5); earthCost = 0; }
+      // 地平線から昇る太陽のまぶしさ（軌道上の日の出）
+      if (sp && !earth.occluded(sunL)) {
+        const hy = earth.horizonAt(sp.x);
+        if (sp.y < hy && hy - sp.y < 120) drawSun(sp, 1 - (hy - sp.y) / 120, time, true);
+      }
+    } else {
+      ctx.fillStyle = '#123a7a';
+      ctx.fillRect(0, HORIZON_Y, W, H - HORIZON_Y);
+    }
+    return f;
+  }
+  function drawSun(p, k, time, flareOnly) {
+    ctx.save();
+    if (!flareOnly) {
+      const glow = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 220);
+      glow.addColorStop(0, 'rgba(255,255,245,1)');
+      glow.addColorStop(0.08, 'rgba(255,245,210,.7)');
+      glow.addColorStop(0.3, 'rgba(255,210,140,.15)');
+      glow.addColorStop(1, 'rgba(255,190,120,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(p.x - 220, p.y - 220, 440, 440);
+      ctx.fillStyle = '#fffef6';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2); ctx.fill();
+    }
+    // 光の筋
+    ctx.translate(p.x, p.y);
+    ctx.rotate(time * 0.03);
+    ctx.globalAlpha = (flareOnly ? 0.55 : 0.3) * k;
+    ctx.fillStyle = '#fff6d8';
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      const len = i % 2 ? 120 : 260;
+      ctx.beginPath(); ctx.moveTo(0, -2.5); ctx.lineTo(len, 0); ctx.lineTo(0, 2.5); ctx.closePath(); ctx.fill();
+    }
+    if (flareOnly) {
+      ctx.globalAlpha = 0.6 * k;
+      const fl = ctx.createRadialGradient(0, 0, 0, 0, 0, 90);
+      fl.addColorStop(0, 'rgba(255,240,200,1)'); fl.addColorStop(1, 'rgba(255,200,140,0)');
+      ctx.fillStyle = fl;
+      ctx.beginPath(); ctx.arc(0, 0, 90, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
   }
 
   function roundRect(x, y, w, h, r) {
@@ -483,35 +752,32 @@
     ctx.closePath();
   }
 
+  // ガラス玉を描く
   function drawWord(c, time, alpha = 1, extraScale = 1) {
+    const o = c.orb;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(c.x, c.y);
-    ctx.rotate(c.rot);
-    ctx.scale(extraScale, extraScale);
-    const x = -c.w / 2, y = -c.h / 2;
-    if (c.type === 'gold') {
-      ctx.shadowColor = 'rgba(255,215,100,.9)'; ctx.shadowBlur = 18 + Math.sin(time * 8) * 6;
-      const gr = ctx.createLinearGradient(0, y, 0, y + c.h);
-      gr.addColorStop(0, '#fff6cc'); gr.addColorStop(1, '#f4c95d');
-      ctx.fillStyle = gr;
-    } else if (c.hit) {
-      ctx.shadowColor = 'rgba(255,0,0,.8)'; ctx.shadowBlur = 20;
-      ctx.fillStyle = '#3a1020';
-    } else {
-      ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-      ctx.fillStyle = '#fffaf0';
+    ctx.scale(extraScale * c.s, extraScale * c.s);
+    ctx.rotate(Math.sin(time * 0.8 + c.spin * 10) * 0.06); // ふわりと揺れる
+    // 玉は自転していて、球面に貼られた言葉が表面を回っていく
+    GlassOrb.draw(ctx, o, c.spinA);
+    if (c.hit) {
+      // 悪い言葉に触れた：ひびが入って赤く光る
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(255,40,60,.45)';
+      ctx.beginPath(); ctx.arc(0, 0, c.R, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = 'rgba(255,230,230,.9)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = k * 1.05 + 0.3;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * c.R * 0.5, Math.sin(a) * c.R * 0.5);
+        ctx.lineTo(Math.cos(a + 0.25) * c.R * 0.95, Math.sin(a + 0.25) * c.R * 0.95);
+      }
+      ctx.stroke();
     }
-    roundRect(x, y, c.w, c.h, 10);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = c.type === 'gold' ? '#c48a1c' : c.hit ? '#ff4d4d' : '#e3a33b';
-    ctx.stroke();
-    ctx.font = FONT(c.size);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = c.type === 'gold' ? '#7a4b00' : c.hit ? '#ff9b9b' : '#2a2238';
-    ctx.fillText(c.text, 0, 1);
     ctx.restore();
   }
 
@@ -563,6 +829,10 @@
     ctx.fillStyle = '#ff8a8a'; ctx.font = FONT(14);
     ctx.fillText(lifeStr, W - 60, by + 22);
 
+    // 衛星の現在地
+    ctx.textAlign = 'left'; ctx.font = FONT(10); ctx.fillStyle = 'rgba(200,225,255,.75)';
+    if (lastFrame) ctx.fillText(`🛰 ${orbitPosition(lastFrame)}`, 12, H - 12);
+
     // 3分間の進行バー
     ctx.fillStyle = 'rgba(255,255,255,.15)';
     ctx.fillRect(0, HUD_H - 16, W, 2);
@@ -599,6 +869,13 @@
       } else if (f.kind === 'emoji') {
         ctx.font = `20px ${EMOJI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(f.emoji, 0, 0);
+      } else if (f.kind === 'shard') {
+        ctx.fillStyle = f.color; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(0, -f.size); ctx.lineTo(f.size * 0.6, f.size * 0.5); ctx.lineTo(-f.size * 0.5, f.size * 0.7); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else if (f.kind === 'dust') {
+        ctx.fillStyle = 'rgba(210,220,255,1)';
+        ctx.beginPath(); ctx.arc(0, 0, f.size, 0, Math.PI * 2); ctx.fill();
       } else if (f.kind === 'confetti') {
         ctx.fillStyle = f.color;
         ctx.fillRect(-f.size / 2, -f.size / 4, f.size, f.size / 2);
@@ -621,10 +898,11 @@
   function draw(time) {
     ctx.save();
     if (g && g.shake > 0) ctx.translate((Math.random() - 0.5) * 14 * g.shake, (Math.random() - 0.5) * 14 * g.shake);
-    drawBackground(time);
+    lastFrame = drawBackground(time);
     if (g && state !== 'title' && state !== 'result') {
       ctx.save();
       ctx.beginPath(); ctx.rect(0, HUD_H - 14, W, H); ctx.clip(); // HUDの下から出てくる
+      g.cards.sort((a, b) => b.z - a.z); // 遠いものから描く
       g.cards.forEach((c) => drawWord(c, time));
       ctx.restore();
       drawFx(time);
@@ -833,7 +1111,7 @@
   $('startBtn').addEventListener('click', startGame);
   $('retryBtn').addEventListener('click', startGame);
   $('titleBtn').addEventListener('click', () => {
-    state = 'title'; g = null; skyT = 0;
+    state = 'title'; g = null; skyT = START_RANK;
     resultEl.classList.add('hidden');
     titleEl.classList.remove('hidden');
     refreshTitle();

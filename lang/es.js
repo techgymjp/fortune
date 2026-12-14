@@ -5,7 +5,7 @@
   ui: {
     appTitle: 'Sube tu suerte',
     tagline: 'Ejercicio de palabras de la suerte',
-    leadGood: 'Toca las palabras positivas que caen para subir tu suerte.',
+    leadGood: "Toca las esferas de cristal con palabras positivas que giran en órbita para subir tu suerte.",
     leadBad: '¡Si tocas una palabra negativa, se acabó!',
     tapIt: '¡Tócala!',
     dontTouch: '¡No la toques!',
@@ -69,6 +69,10 @@
     shareCard: 'Compartir imagen',
     rankDown: "Suerte en baja…",
     howStart: "Empiezas en «{start}». Si dejas pasar palabras positivas, tu suerte baja y puedes caer a «{a}» o «{b}».",
+    letGo: "Olvidada",
+    motto: "Atrapa las palabras buenas, no las dejes pasar. Deja pasar las malas y olvídalas.",
+    howDistance: "Cuanto más lejos y pequeñas las atrapes, más puntos (hasta ×3). Dejar pasar una palabra mala y olvidarla sube un poco tu suerte.",
+    howSwipe: "Desliza para cambiar la órbita del satélite (izquierda/derecha gira, arriba/abajo avanza). La Tierra, el Sol y la Luna se ven como son en el momento en que juegas.",
     shareComplete: '¡Completé el ejercicio de 3 minutos y recibí una Carta de la Suerte!',
   },
   ranks: [

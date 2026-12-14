@@ -5,7 +5,7 @@
   ui: {
     appTitle: 'Steigere dein Glück',
     tagline: 'Eine Glückswort-Übung',
-    leadGood: 'Tippe auf die fallenden positiven Wörter, um dein Glück zu steigern.',
+    leadGood: "Tippe auf die Glaskugeln mit positiven Wörtern, die im Orbit kreisen, und steigere dein Glück.",
     leadBad: 'Tippst du ein negatives Wort an, ist das Spiel vorbei!',
     tapIt: 'Tippen!',
     dontTouch: 'Nicht berühren!',
@@ -69,6 +69,10 @@
     shareCard: 'Kartenbild teilen',
     rankDown: "Glück sinkt …",
     howStart: "Du startest bei „{start}“. Verpasst du positive Wörter, sinkt dein Glück – bis zu „{a}“ oder „{b}“.",
+    letGo: "Vergessen",
+    motto: "Fang die guten Worte, lass sie nicht vorbeiziehen. Lass die schlechten vorbeiziehen und vergiss sie.",
+    howDistance: "Je weiter weg und kleiner du sie fängst, desto mehr Punkte (bis ×3). Lässt du ein schlechtes Wort vorbeiziehen und vergisst es, steigt dein Glück ein wenig.",
+    howSwipe: "Wische, um die Umlaufbahn des Satelliten zu ändern (links/rechts drehen, hoch/runter vor und zurück). Erde, Sonne und Mond sind so dargestellt, wie sie gerade wirklich stehen.",
     shareComplete: 'Ich habe die 3-Minuten-Übung geschafft und eine Glückskarte bekommen!',
   },
   ranks: [
