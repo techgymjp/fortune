@@ -357,7 +357,7 @@
   function newGame() {
     return {
       t: 0, score: RANK_MIN[START_RANK], lives: MAX_LIVES, combo: 0, maxCombo: 0, tapped: 0, goldTapped: [], allTapped: [],
-      cards: [], fx: [], texts: [], rings: [], spawnTimer: 0.4, rank: START_RANK, notes: [], shake: 0, flash: 0,
+      cards: [], queue: [], fx: [], texts: [], rings: [], spawnTimer: 0.4, rank: START_RANK, notes: [], shake: 0, flash: 0,
       overReason: '', endTimer: 0, completed: false, paused: false, level: levelOf(store.virtue),
       speedK: virtueSpeed(store.virtue),
     };
@@ -377,6 +377,7 @@
   const Z_FAR = 3.0, Z_REF = 1.6, Z_END = 1.0, PERSP = 300;
   const VP = { x: W / 2, y: 380 - 70 }; // 玉がやってくる遠くの一点（地平線の少し上）
   function spawnWord() {
+    if (g.cards.filter((c) => !c.passed).length + g.queue.length >= 7) return; // 混みすぎないように
     const tt = g.t, words = I18N.pack.words;
     const badRatio = Math.min(0.45, 0.27 + tt * 0.001 + (g.level - 1) * 0.015);
     const r = Math.random();
@@ -389,8 +390,7 @@
     else if (r < 0.06 + badRatio) { type = 'bad'; text = pick(tier.bad); }
     else { type = 'good'; text = pick(tier.good); }
 
-    const orb = GlassOrb.make(text, { gold: type === 'gold', scale: ORB_RES });
-    // 軌道：遠くの一点のまわりから、外側へ弧を描いて近づく
+    // 出発点：遠くの一点のまわり（真ん中は避ける）
     let X = 0, Y = 0;
     for (let i = 0; i < 10; i++) {
       const ang = Math.random() * Math.PI * 2;
@@ -403,20 +403,86 @@
     if (off < 0.45) { const k = 0.45 / Math.max(off, 1e-3); X *= k; Y *= k; if (off < 1e-3) X = 0.45; }
     // 通過にかかる時間：3分間で短くなり、徳が上がるほど速くなる
     const passT = Math.max(3.6, 8.5 - tt * 0.026) / g.speedK * (0.85 + Math.random() * 0.3);
-    const c = {
-      type, text, orb, R: orb.R, X, Y, z: Z_FAR, vz: (Z_FAR - Z_END) / passT,
-      curve: (Math.random() - 0.5) * 0.5, spin: (Math.random() - 0.5) * 0.3, x: 0, y: 0, s: 0,
-      // 自転：約5秒で一周
-      spinA: Math.random() * Math.PI * 2, /* 向きはばらばら（自転の途中から現れる） */ spinV: (Math.random() < 0.5 ? -1 : 1) * (Math.PI * 2) / (4 + Math.random() * 1.5),
+    const kind = pickOrbit();
+    const make = (type, text, delay) => {
+      const orb = GlassOrb.make(text, { gold: type === 'gold', scale: ORB_RES });
+      const o = ORBITS[kind](X, Y, passT);
+      const c = {
+        type, text, orb, R: orb.R, X, Y, z: Z_FAR, p: 0, T: o.T, path: o.path, zf: o.zf, orbit: kind,
+        vz: (Z_FAR - Z_END) / o.T * 1.5, x: 0, y: 0, s: 0,
+        // 自転：約5秒で一周
+        spinA: Math.random() * Math.PI * 2, /* 向きはばらばら（自転の途中から現れる） */ spinV: (Math.random() < 0.5 ? -1 : 1) * (Math.PI * 2) / (4 + Math.random() * 1.5),
+      };
+      [c.X, c.Y] = c.path(0);
+      placeOrb(c);
+      if (delay) g.queue.push({ t: delay, c }); else g.cards.push(c);
     };
-    placeOrb(c);
-    g.cards.push(c);
+    make(type, text, 0);
+    // 衛星コンステレーション：同じ軌道を、間隔をあけて数機が続けてやってくる
+    if (kind === 'train') {
+      const n = 2 + (Math.random() < 0.4 ? 1 : 0);
+      for (let k = 1; k <= n; k++) {
+        const ty = Math.random() < badRatio ? 'bad' : 'good';
+        make(ty, pick(ty === 'bad' ? tier.bad : tier.good), k * 0.6);
+      }
+    }
+  }
+  // ----- 衛星の軌道パターン（実際の人工衛星の軌道をもとに） -----
+  // path(p): 進み具合 p(0→1) での上下左右のずれ、zf(p): 近づき具合(0=遠い,1=すぐそば)、T: 通過時間
+  const sgn = (v) => (v < 0 ? -1 : 1);
+  const ORBITS = {
+    // 低軌道：ゆるく曲がりながら近づく（一番ふつうの衛星）
+    leo: (X, Y, T) => { const cv = (Math.random() - 0.5) * 0.5; return { T, zf: (p) => p, path: (p) => [X + cv * p, Y - cv * 0.4 * p] }; },
+    // 逆行軌道：向かい合ってすれ違うので、まっすぐ速い
+    retro: (X, Y, T) => ({ T: T * 0.62, zf: (p) => p, path: () => [X, Y] }),
+    // 極軌道：北から南（または南から北）へ縦に横切る
+    polar: (X, Y, T) => {
+      const x0 = sgn(X) * (0.5 + Math.random() * 0.4), d = Math.random() < 0.6 ? 1 : -1, y0 = 0.8 * d, y1 = -0.5 * d;
+      return { T: T * 1.05, zf: (p) => p, path: (p) => [x0 * (1 - 0.15 * p), y0 + (y1 - y0) * p] };
+    },
+    // 傾斜軌道の交差：左右に大きく横切る
+    cross: (X, Y, T) => {
+      const d = Math.random() < 0.5 ? 1 : -1, y = 0.05 + Math.random() * 0.55;
+      return { T: T * 1.1, zf: (p) => p, path: (p) => [d * (-1.05 + 2.0 * p), y - 0.25 * p] };
+    },
+    // 静止軌道：遠くでほとんど止まって見え、しばらくしてから近づいてくる
+    geo: (X, Y, T) => ({
+      T: T * 1.55,
+      zf: (p) => (p < 0.5 ? 0.05 * p / 0.5 : 0.05 + 0.95 * ((p - 0.5) / 0.5) ** 1.5),
+      path: (p) => [X * (1 + 0.08 * Math.sin(p * 9)), Y + 0.03 * Math.sin(p * 7)],
+    }),
+    // 長楕円軌道（モルニヤ軌道）：遠くではゆっくり、近くで一気に回り込む
+    molniya: (X, Y, T) => {
+      const sx = sgn(X);
+      return { T: T * 1.3, zf: (p) => p ** 2.6, path: (p) => [X + sx * 0.75 * p ** 2.5, Y - 0.55 * p ** 2.5] };
+    },
+    // 軌道上昇（電気推進のらせん）：ぐるりと回りながら近づく
+    spiral: (X, Y, T) => {
+      const a0 = Math.atan2(Y, X), dir = Math.random() < 0.5 ? 1 : -1;
+      return { T: T * 1.25, zf: (p) => p, path: (p) => { const r = 0.28 + 0.34 * p, a = a0 + dir * Math.PI * 2.2 * p; return [Math.cos(a) * r, Math.sin(a) * r * 0.85 + 0.1]; } };
+    },
+    // ランデブー：途中でいったん止まり（待機点）、それから近づく
+    rendezvous: (X, Y, T) => ({
+      T: T * 1.35,
+      zf: (p) => (p < 0.35 ? 0.5 * Math.sin((p / 0.35) * Math.PI / 2) : p < 0.6 ? 0.5 : 0.5 + 0.5 * ((p - 0.6) / 0.4) ** 1.3),
+      path: () => [X, Y],
+    }),
+    // 衛星コンステレーション：同じ軌道の列（低軌道と同じ動き）
+    train: (X, Y, T) => ({ T, zf: (p) => p, path: (p) => [X + 0.2 * sgn(X) * p, Y - 0.1 * p] }),
+  };
+  // 時間がたつほど、また徳が高いほど、いろいろな軌道が出てくる
+  const ORBIT_UNLOCK = [['leo', 0, 5], ['polar', 10, 2], ['cross', 18, 2], ['train', 28, 1.2], ['geo', 38, 1.4], ['retro', 50, 1.4], ['spiral', 62, 1.3], ['molniya', 75, 1.3], ['rendezvous', 90, 1.2]];
+  function pickOrbit() {
+    const tt = g.t + (g.level - 1) * 12;
+    const list = ORBIT_UNLOCK.filter(([, at]) => tt >= at);
+    let r = Math.random() * list.reduce((a, [, , w]) => a + w, 0);
+    for (const [k, , w] of list) { r -= w; if (r <= 0) return k; }
+    return 'leo';
   }
   function placeOrb(c) {
-    const k = (Z_FAR - c.z) / (Z_FAR - Z_END); // 0=遠い, 1=すぐそば
     // 通り過ぎた後は、そばをかすめるように外側へそれていく
     const out = c.z < Z_END ? 1 + (Z_END - c.z) * 3 : 1;
-    const X = (c.X + c.curve * k) * out, Y = (c.Y - c.curve * 0.4 * k) * out; // 衛星軌道のようにゆるく曲がる
+    const X = c.X * out, Y = c.Y * out;
     c.x = VP.x + X * PERSP / c.z;
     c.y = VP.y - Y * PERSP / c.z;
     c.s = Z_REF / c.z;
@@ -637,6 +703,10 @@
       return;
     }
     Sound.setTempo(GAME_TIME - g.t < 30 ? 1.12 : 1);
+    // コンステレーションの後続機
+    for (let i = g.queue.length - 1; i >= 0; i--) {
+      if ((g.queue[i].t -= dt) <= 0) { g.cards.push(g.queue[i].c); g.queue.splice(i, 1); }
+    }
     g.spawnTimer -= dt;
     if (g.spawnTimer <= 0) {
       spawnWord();
@@ -644,7 +714,13 @@
     }
     for (let i = g.cards.length - 1; i >= 0; i--) {
       const c = g.cards[i];
-      c.z -= c.vz * dt * (c.passed ? 3 : 1); // 通り過ぎた後は速く飛び去る（大きくなりすぎる前に画面の外へ）
+      if (c.passed) c.z -= c.vz * dt * 3; // 通り過ぎた後は速く飛び去る（大きくなりすぎる前に画面の外へ）
+      else {
+        // 軌道パターンにしたがって進む
+        c.p = Math.min(1, c.p + dt / c.T);
+        [c.X, c.Y] = c.path(c.p);
+        c.z = c.p >= 1 ? Z_END : Z_FAR - (Z_FAR - Z_END) * c.zf(c.p);
+      }
       c.spinA += c.spinV * dt;
       placeOrb(c);
       const rr = c.R * c.s;
@@ -861,7 +937,7 @@
     const R = v3.rotZ(f.r, gm), N = v3.rotZ(f.n, gm), Hh = v3.rotZ(f.h, gm);
     // 天の川：小さな画像に描いてから引き伸ばす（ぼんやり広がる光）
     const now = performance.now();
-    if (SKY.mw.data && (now - SKY.mwAt > 120 || Math.abs(SKY.mwDay - dayK) > 0.02)) {
+    if (SKY.mw.data && earth.unproject && (now - SKY.mwAt > 120 || Math.abs(SKY.mwDay - dayK) > 0.02)) {
       SKY.mwAt = now; SKY.mwDay = dayK;
       const { data, w, h } = SKY.mw, px = SKY.mwImg.data, hz = earth.horizonAt(W / 2) + 40;
       for (let j = 0; j < SKY.MW_H; j++) {
