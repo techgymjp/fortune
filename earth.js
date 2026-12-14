@@ -92,12 +92,12 @@
   const mix = (a, b, t) => a + (b - a) * t;
 
   // ----- 大気光（夜の地球のふちに見える光） -----
-  // 高さ約95kmの酸素原子が出す緑の光と、約250kmのかすかな赤い光。
+  // 高さ約97kmの酸素原子（557.7nm）が出す緑の光と、約250kmのかすかな赤い光。
   // 視線がこの光る層を通る道のりの長さで明るさが決まる（ふちを横切る視線ほど長く通るので明るい）。
   // a: 視線が地球の中心に一番近づく点の高さ(km)。地球に当たる視線は負になる。
   const AG = (() => {
     const R = EARTH_KM, A0 = -150, STEP = 2.5, N = 181;
-    const layers = [[95, 12, 1], [250, 45, 0.05]]; // [高さ, 厚さ, 強さ]
+    const layers = [[97, 6, 1], [250, 40, 0.05]]; // [高さ, 厚さ(半値幅の約0.6倍), 強さ]  緑の層は半値幅10km程度の薄い層
     function column(a, [h0, w, k]) {
       // ∫ E(h) (R+h)/√((R+h)²-(R+a)²) dh を、u=√(h-a) と置いてなめらかに積分する
       const lo = Math.sqrt(Math.max(0, -a)), hi = Math.sqrt(600 - a), n = 400;
@@ -116,15 +116,15 @@
     for (let i = 0; i < N; i++) { g[i] /= mx; rd[i] /= mx; }
     // 表より下（地球の真ん中寄り）は、薄い層を斜めに1回通る近似で続ける
     const thin = (a, h0) => (R + h0) / Math.sqrt((R + h0) ** 2 - (R + a) ** 2);
-    const kg = g[0] / thin(A0, 95), kr = rd[0] / thin(A0, 250);
+    const kg = g[0] / thin(A0, 97), kr = rd[0] / thin(A0, 250);
     function at(a) {
-      if (a <= A0) return [kg * thin(Math.max(a, -R + 1), 95), kr * thin(Math.max(a, -R + 1), 250)];
+      if (a <= A0) return [kg * thin(Math.max(a, -R + 1), 97), kr * thin(Math.max(a, -R + 1), 250)];
       const f = Math.min(N - 1.001, (a - A0) / STEP), i = Math.floor(f), t = f - i;
       return [g[i] + (g[i + 1] - g[i]) * t, rd[i] + (rd[i + 1] - rd[i]) * t];
     }
     return { R, A0, STEP, N, g, rd, kg, kr, at };
   })();
-  const AG_GREEN = [120, 255, 140], AG_RED = [255, 80, 60], AG_POWER = 0.32;
+  const AG_GREEN = [150, 255, 105], AG_RED = [255, 80, 60], AG_POWER = 0.32;
   // 低い所を通る光は濃い大気に吸われる（地表と光る層の間が少し暗く見える）
   const agExt = (aKm) => 1 - Math.exp(-Math.max(0, aKm) / 22);
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -242,7 +242,7 @@ out vec4 outColor;
 vec2 airglow(float aKm) {
   if (aKm <= uAG.x) {
     float R = uAG.w, rc = R + max(aKm, -R + 1.0);
-    return vec2(uAGk.x * (R + 95.0) / sqrt((R + 95.0) * (R + 95.0) - rc * rc), uAGk.y * (R + 250.0) / sqrt((R + 250.0) * (R + 250.0) - rc * rc));
+    return vec2(uAGk.x * (R + 97.0) / sqrt((R + 97.0) * (R + 97.0) - rc * rc), uAGk.y * (R + 250.0) / sqrt((R + 250.0) * (R + 250.0) - rc * rc));
   }
   float u = ((aKm - uAG.x) / uAG.y + 0.5) / uAG.z;
   return texture(uAirglow, vec2(u, 0.5)).rg * 4.0;
@@ -493,7 +493,14 @@ void main() {
       const b = k * dy, disc = b * b - (k * k - 1);
       return disc > 0 && -b - Math.sqrt(disc) > 0;
     }
-      return { horizonAt, project, occluded };
+    // 画面上の位置 → 局所座標の向き（project の逆）
+    function unproject(x, y) {
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const sx = (x - viewW / 2) / f, cy = (viewH / 2 - y) / f;
+      const v = [sx, cy * cp - sp, cy * sp + cp], l = Math.hypot(v[0], v[1], v[2]);
+      return [v[0] / l, v[1] / l, v[2] / l];
+    }
+      return { horizonAt, project, occluded, unproject };
     }
     const shared = makeHelpers();
     if (!opts.noGL) {

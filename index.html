@@ -18,13 +18,33 @@
         <p class="sub" data-i18n="tagline"></p>
         <h1 data-i18n="appTitle"></h1>
         <button id="startBtn" class="btn primary" data-i18n="start"></button>
-        <div><a id="howtoLink" class="btn ghost" href="howto.html" data-i18n="howTo"></a></div>
+        <div class="title-links">
+          <a id="howtoLink" class="btn ghost" href="howto.html" data-i18n="howTo"></a>
+          <button id="collectionBtn" class="btn ghost" data-i18n="collection"></button>
+        </div>
         <dl class="records">
           <div><dt data-i18n="bestLabel"></dt><dd id="titleBest">0</dd></div>
           <div><dt data-i18n="virtueLabel"></dt><dd id="titleVirtue">0</dd></div>
           <div><dt data-i18n="levelLabel"></dt><dd id="titleLevel">1</dd></div>
           <div><dt data-i18n="charmsLabel"></dt><dd id="titleCards">0/30</dd></div>
         </dl>
+      </div>
+    </section>
+
+    <!-- コレクション -->
+    <section id="collection" class="overlay hidden">
+      <div class="panel coll-panel">
+        <h2><span data-i18n="collection"></span> <span id="collCount" class="coll-count"></span></h2>
+        <p class="coll-hint" data-i18n="collectionHint"></p>
+        <div id="collGrid" class="coll-grid"></div>
+        <button id="collClose" class="btn ghost" data-i18n="close"></button>
+      </div>
+      <div id="collView" class="coll-view hidden">
+        <img id="collImg" alt="">
+        <div class="card-buttons">
+          <a id="collSave" class="btn" download="lucky-card.png" data-i18n="saveCharm"></a>
+          <button id="collBack" class="btn ghost" data-i18n="close"></button>
+        </div>
       </div>
     </section>
 
@@ -101,6 +121,7 @@
   <script src="cards.js"></script>
   <script src="earth-data.js"></script>
   <script src="earth.js"></script>
+  <script src="stars-data.js"></script>
   <script src="astro.js"></script>
   <script src="orbs.js"></script>
   <script src="game.js"></script>

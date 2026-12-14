@@ -353,7 +353,6 @@
   // ===== 状態 =====
   let state = 'title'; // title | play | over | complete | result
   let g = null;
-  const stars = Array.from({ length: 170 }, () => ({ x: Math.random() * W, y: Math.random() * 470, r: Math.random() * 1.5 + 0.3, p: Math.random() * 6 }));
 
   function newGame() {
     return {
@@ -815,6 +814,105 @@
     mc.putImageData(img, 0, 0);
   }
 
+  // ----- 本物の星空 -----
+  // 恒星は実際の赤経・赤緯から、今の時刻と衛星の位置・向きで見える方向を計算して描く。
+  // 宇宙では大気がないので星はまたたかない。
+  const SKY = (() => {
+    const raw = atob(window.STAR_DATA || ''), n = (raw.length / 6) | 0, dv = new DataView(new ArrayBuffer(raw.length));
+    for (let i = 0; i < raw.length; i++) dv.setUint8(i, raw.charCodeAt(i));
+    const x = new Float32Array(n), y = new Float32Array(n), z = new Float32Array(n), rad = new Float32Array(n), alpha = new Float32Array(n), bin = new Uint8Array(n);
+    // 色指数 B-V → 星の色（青白い星から赤い星まで）
+    const COLORS = ['#a9bfff', '#cad7ff', '#f2f3ff', '#fff3e6', '#ffe2bf', '#ffcc94'];
+    for (let i = 0; i < n; i++) {
+      const ra = dv.getUint16(i * 6, true) / 65535 * Math.PI * 2, dec = dv.getInt16(i * 6 + 2, true) / 32767 * Math.PI / 2;
+      const mag = dv.getUint8(i * 6 + 4) / 30 - 1.5, bv = dv.getUint8(i * 6 + 5) / 100 - 0.5;
+      x[i] = Math.cos(dec) * Math.cos(ra); y[i] = Math.cos(dec) * Math.sin(ra); z[i] = Math.sin(dec);
+      rad[i] = Math.max(0.42, 1.45 - 0.19 * mag);
+      alpha[i] = Math.min(1, Math.max(0.16, 0.2 + (6.2 - mag) * 0.16));
+      bin[i] = bv < 0 ? 0 : bv < 0.3 ? 1 : bv < 0.6 ? 2 : bv < 0.9 ? 3 : bv < 1.3 ? 4 : 5;
+    }
+    // 明るい星のにじみ
+    const glow = document.createElement('canvas');
+    glow.width = glow.height = 32;
+    const gc = glow.getContext('2d'), gg = gc.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gg.addColorStop(0, 'rgba(255,255,255,.55)'); gg.addColorStop(0.25, 'rgba(255,255,255,.12)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+    gc.fillStyle = gg; gc.fillRect(0, 0, 32, 32);
+    // 天の川の明るさ地図（赤経・赤緯の正距円筒図）
+    const mw = { data: null, w: 0, h: 0 };
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      const cx = c.getContext('2d'); cx.drawImage(im, 0, 0);
+      const d = cx.getImageData(0, 0, c.width, c.height).data, a = new Uint8Array(c.width * c.height);
+      for (let i = 0; i < a.length; i++) a[i] = d[i * 4];
+      Object.assign(mw, { data: a, w: c.width, h: c.height });
+    };
+    im.src = 'img/milkyway.png';
+    const MW_W = 72, MW_H = 108;
+    const mwCanvas = document.createElement('canvas');
+    mwCanvas.width = MW_W; mwCanvas.height = MW_H;
+    const mwCtx = mwCanvas.getContext('2d'), mwImg = mwCtx.createImageData(MW_W, MW_H);
+    return { n, x, y, z, rad, alpha, bin, COLORS, glow, mw, MW_W, MW_H, mwCanvas, mwCtx, mwImg, mwAt: -1, mwKey: '' };
+  })();
+  function drawSky(f, dayK) {
+    if (!earth) return;
+    // 局所座標（右・上・前）の各軸を、星の座標（赤道座標）で表す
+    const gm = gmstNow();
+    const R = v3.rotZ(f.r, gm), N = v3.rotZ(f.n, gm), Hh = v3.rotZ(f.h, gm);
+    // 天の川：小さな画像に描いてから引き伸ばす（ぼんやり広がる光）
+    const now = performance.now();
+    if (SKY.mw.data && (now - SKY.mwAt > 120 || Math.abs(SKY.mwDay - dayK) > 0.02)) {
+      SKY.mwAt = now; SKY.mwDay = dayK;
+      const { data, w, h } = SKY.mw, px = SKY.mwImg.data, hz = earth.horizonAt(W / 2) + 40;
+      for (let j = 0; j < SKY.MW_H; j++) {
+        const sy = (j + 0.5) / SKY.MW_H * H;
+        for (let i = 0; i < SKY.MW_W; i++) {
+          const o = (j * SKY.MW_W + i) * 4;
+          if (sy > hz) { px[o + 3] = 0; continue; }
+          const d = earth.unproject((i + 0.5) / SKY.MW_W * W, sy);
+          const ex = d[0] * R[0] + d[1] * N[0] + d[2] * Hh[0], ey = d[0] * R[1] + d[1] * N[1] + d[2] * Hh[1], ez = d[0] * R[2] + d[1] * N[2] + d[2] * Hh[2];
+          let u = Math.atan2(ey, ex) / (Math.PI * 2); if (u < 0) u += 1;
+          const v = 0.5 - Math.asin(Math.max(-1, Math.min(1, ez))) / Math.PI;
+          const fx = u * w - 0.5, fy = Math.min(h - 1.001, Math.max(0, v * h - 0.5));
+          const x0 = ((Math.floor(fx) % w) + w) % w, x1 = (x0 + 1) % w, y0 = Math.floor(fy), tx = fx - Math.floor(fx), ty = fy - y0;
+          const a = data[y0 * w + x0] * (1 - tx) + data[y0 * w + x1] * tx, b = data[(y0 + 1) * w + x0] * (1 - tx) + data[(y0 + 1) * w + x1] * tx;
+          const I = (a + (b - a) * ty) / 255;
+          px[o] = 200 + 40 * I; px[o + 1] = 205 + 30 * I; px[o + 2] = 235;
+          px[o + 3] = Math.min(255, I * 105 * (1 - (1 - dayK) / 0.55 * 0.88)); // 昼側では天の川はほとんど見えない
+        }
+      }
+      SKY.mwCtx.putImageData(SKY.mwImg, 0, 0);
+    }
+    if (SKY.mw.data) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(SKY.mwCanvas, 0, 0, W, H);
+    }
+    // 恒星
+    const cp = earth.project, occ = earth.occluded, bright = [];
+    for (let b = 0; b < SKY.COLORS.length; b++) {
+      ctx.fillStyle = SKY.COLORS[b];
+      for (let i = 0; i < SKY.n; i++) {
+        if (SKY.bin[i] !== b) continue;
+        const sx = SKY.x[i], sy = SKY.y[i], sz = SKY.z[i];
+        const l = [sx * R[0] + sy * R[1] + sz * R[2], sx * N[0] + sy * N[1] + sz * N[2], sx * Hh[0] + sy * Hh[1] + sz * Hh[2]];
+        const p = cp(l);
+        if (!p || p.x < -4 || p.x > W + 4 || p.y < -4 || p.y > H) continue;
+        if (occ(l)) continue;
+        const a = SKY.alpha[i] * (dayK < 1 ? (i < 60 ? 0.8 : dayK * dayK) : 1);
+        if (a < 0.03) continue;
+        const r = SKY.rad[i];
+        ctx.globalAlpha = a;
+        if (r > 0.8) { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); } else ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+        if (i < 40) bright.push(p.x, p.y, r * 6, a);
+      }
+    }
+    for (let k = 0; k < bright.length; k += 4) {
+      ctx.globalAlpha = bright[k + 3];
+      ctx.drawImage(SKY.glow, bright[k] - bright[k + 2], bright[k + 1] - bright[k + 2], bright[k + 2] * 2, bright[k + 2] * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   let earthCost = 0, astro = null, astroAt = 0, lastFrame = null, slowT = 0, frameDt = 1 / 60;
   const FIXED_RES = /[?&]fixres/.test(location.search); // 確認用：解像度を固定
   function drawBackground(time) {
@@ -833,22 +931,9 @@
     // 宇宙空間
     ctx.fillStyle = '#01020a';
     ctx.fillRect(0, 0, W, H);
-    // 天の川
-    const mw = ctx.createLinearGradient(0, 0, W, H * 0.7);
-    mw.addColorStop(0.2, 'rgba(120,110,170,0)');
-    mw.addColorStop(0.5, 'rgba(150,140,200,.10)');
-    mw.addColorStop(0.8, 'rgba(120,110,170,0)');
-    ctx.fillStyle = mw;
-    ctx.fillRect(0, 0, W, H); // 地平線は丸いので、まっすぐな境目ができないよう全面に塗る
-    // 星（軌道の向きに合わせて流れる）
-    const heading = Math.atan2(f.h[1], f.h[0]), par = (orbit.u + heading) * 160;
-    ctx.fillStyle = '#fff';
-    stars.forEach((st) => {
-      ctx.globalAlpha = 0.45 + 0.55 * Math.sin(time * 2 + st.p) ** 2;
-      const x = (((st.x - par) % W) + W) % W;
-      ctx.beginPath(); ctx.arc(x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.globalAlpha = 1;
+    // 本物の星空（天の川と恒星）。昼側では明るさに目がなれて暗い星は見えにくくなる
+    const dayK = 1 - 0.55 * Math.min(1, Math.max(0, (sunL[1] + 0.25) / 0.3)); // 真下が昼なら星は暗く
+    drawSky(f, dayK);
 
     // 月
     const mp = earth && earth.project(moonL);
@@ -1413,6 +1498,57 @@
     } catch (e) { /* キャンセル */ }
   });
 
+  // ===== コレクション（集めたラッキーカード）=====
+  const collEl = $('collection');
+  const cardOpts = () => ({ blessing: t('charmBlessing'), appTitle: t('appTitle'), date: '', dir: I18N.pack.dir });
+  const collCache = {};
+  function cardUrl(num) {
+    const key = `${I18N.lang}:${num}`;
+    if (!collCache[key]) collCache[key] = LUCKY_CARDS.render(num, { ...cardOpts(), title: I18N.pack.cards[num - 1] });
+    return collCache[key];
+  }
+  function openCollection() {
+    if (state !== 'title') return;
+    const owned = Math.min(store.cards.count, LUCKY_CARDS.total), grid = $('collGrid');
+    $('collCount').textContent = `${owned}/${LUCKY_CARDS.total}`;
+    grid.textContent = '';
+    for (let n = 1; n <= LUCKY_CARDS.total; n++) {
+      const b = document.createElement('button');
+      b.className = 'coll-slot' + (n <= owned ? ' owned' : '');
+      if (n <= owned) {
+        const im = document.createElement('img');
+        im.alt = I18N.pack.cards[n - 1];
+        b.appendChild(im);
+        b.addEventListener('click', () => viewCard(n));
+        // 一度に全部描くと重いので、少しずつ描く
+        setTimeout(() => { im.src = cardUrl(n); }, n * 30);
+      } else {
+        b.textContent = String(n);
+        b.disabled = true;
+      }
+      grid.appendChild(b);
+    }
+    $('collView').classList.add('hidden');
+    titleEl.classList.add('hidden');
+    collEl.classList.remove('hidden');
+    collEl.scrollTop = 0;
+  }
+  function viewCard(n) {
+    const url = cardUrl(n);
+    $('collImg').src = url;
+    $('collImg').alt = I18N.pack.cards[n - 1];
+    $('collSave').href = url;
+    $('collSave').download = `lucky-card-${String(n).padStart(2, '0')}.png`;
+    $('collView').classList.remove('hidden');
+  }
+  function closeCollection() {
+    collEl.classList.add('hidden');
+    titleEl.classList.remove('hidden');
+  }
+  $('collectionBtn').addEventListener('click', openCollection);
+  $('collClose').addEventListener('click', closeCollection);
+  $('collBack').addEventListener('click', () => $('collView').classList.add('hidden'));
+
   $('startBtn').addEventListener('click', startGame);
   $('retryBtn').addEventListener('click', startGame);
   $('titleBtn').addEventListener('click', () => {
@@ -1422,7 +1558,7 @@
     refreshTitle();
   });
   window.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && state === 'title') { e.preventDefault(); startGame(); }
+    if ((e.key === 'Enter' || e.key === ' ') && state === 'title' && collEl.classList.contains('hidden')) { e.preventDefault(); startGame(); }
   });
 
   // 言語切り替え
@@ -1430,6 +1566,7 @@
   document.addEventListener('langchange', () => {
     refreshTitle();
     if (state === 'result' && shownCard) showCard(shownCard);
+    if (!collEl.classList.contains('hidden')) openCollection();
   });
   I18N.apply();
   refreshTitle();

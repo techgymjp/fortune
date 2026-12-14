@@ -112,7 +112,7 @@
     // フッター
     x.font = `bold 20px ${SANS}`;
     x.fillStyle = `hsl(${hue},55%,30%)`;
-    x.fillText(`${opts.appTitle}  ·  ${opts.date}`, Wc / 2, 822);
+    x.fillText(opts.date ? `${opts.appTitle}  ·  ${opts.date}` : opts.appTitle, Wc / 2, 822);
     return cv.toDataURL('image/png');
   }
 
