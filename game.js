@@ -411,6 +411,9 @@
   // 遠くて小さいうちにキャッチするほど高得点。
   const ORB_RES = Math.min(3, Math.max(2, window.devicePixelRatio || 1)) * 1.6;
   const Z_FAR = 3.0, Z_REF = 1.6, Z_END = 1.0, PERSP = 300;
+  // はるか遠く（Z_START）の小さな点として現れ、Z_FAR まで近づいてから軌道パターンどおりに動く。
+  // 遠くの区間は通過時間に上乗せするので、近くでの速さ（むずかしさ）は今までと同じ。
+  const Z_START = 7.0, FAR_K = 1.55, FAR_SHARE = 1 - 1 / FAR_K;
   const VP = { x: W / 2, y: 380 - 70 }; // 玉がやってくる遠くの一点（地平線の少し上）
   function spawnWord() {
     if (g.cards.filter((c) => !c.passed).length + g.queue.length >= 7) return; // 混みすぎないように
@@ -432,7 +435,7 @@
       const ang = Math.random() * Math.PI * 2;
       X = Math.cos(ang) * (0.25 + Math.random() * 0.75);
       Y = Math.sin(ang) * (0.2 + Math.random() * 0.55) + 0.12;
-      if (g.cards.every((c) => c.z < Z_FAR - 1.2 || Math.hypot(c.X - X, c.Y - Y) > 0.5)) break;
+      if (g.cards.every((c) => c.z < Z_FAR - 1.2 && c.p >= FAR_SHARE || Math.hypot(c.X - X, c.Y - Y) > 0.5)) break;
     }
     // 真正面に向かってこないよう、中心から少し外れた道筋にする（必ず画面の端へ通り過ぎる）
     const off = Math.hypot(X, Y);
@@ -444,7 +447,7 @@
       const orb = GlassOrb.make(text, { gold: type === 'gold', scale: ORB_RES });
       const o = ORBITS[kind](X, Y, passT);
       const c = {
-        type, text, orb, R: orb.R, X, Y, z: Z_FAR, p: 0, T: o.T, path: o.path, zf: o.zf, orbit: kind,
+        type, text, orb, R: orb.R, X, Y, z: Z_START, p: 0, T: o.T * FAR_K, path: o.path, zf: o.zf, orbit: kind,
         vz: (Z_FAR - Z_END) / o.T * 1.5, x: 0, y: 0, s: 0,
         // 自転：約5秒で一周
         spinA: Math.random() * Math.PI * 2, /* 向きはばらばら（自転の途中から現れる） */ spinV: (Math.random() < 0.5 ? -1 : 1) * (Math.PI * 2) / (4 + Math.random() * 1.5),
@@ -764,8 +767,16 @@
       else {
         // 軌道パターンにしたがって進む
         c.p = Math.min(1, c.p + dt / c.T);
-        [c.X, c.Y] = c.path(c.p);
-        c.z = c.p >= 1 ? Z_END : Z_FAR - (Z_FAR - Z_END) * c.zf(c.p);
+        if (c.p < FAR_SHARE) {
+          // 遠くの区間：見かけの大きさが一定の速さで大きくなるように近づく
+          const k = c.p / FAR_SHARE;
+          [c.X, c.Y] = c.path(0);
+          c.z = 1 / (1 / Z_START + (1 / Z_FAR - 1 / Z_START) * k);
+        } else {
+          const q = (c.p - FAR_SHARE) / (1 - FAR_SHARE);
+          [c.X, c.Y] = c.path(q);
+          c.z = c.p >= 1 ? Z_END : Z_FAR - (Z_FAR - Z_END) * c.zf(q);
+        }
       }
       c.spinA += c.spinV * dt;
       placeOrb(c);
@@ -1197,7 +1208,9 @@
   function drawWord(c, time, alpha = 1, extraScale = 1) {
     const o = c.orb;
     ctx.save();
-    ctx.globalAlpha = alpha * (c.fade === undefined ? 1 : c.fade);
+    // 遠くに現れるときは、ふっと浮かび上がる
+    const appear = c.p === undefined || c.passed ? 1 : Math.min(1, c.p / 0.05);
+    ctx.globalAlpha = alpha * appear * (c.fade === undefined ? 1 : c.fade);
     ctx.translate(c.x, c.y + (c.sink || 0));
     ctx.scale(extraScale * c.s, extraScale * c.s);
     ctx.rotate(Math.sin(time * 0.8 + c.spin * 10) * 0.06); // ふわりと揺れる
