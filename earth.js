@@ -90,6 +90,43 @@
     return out;
   }
   const mix = (a, b, t) => a + (b - a) * t;
+
+  // ----- 大気光（夜の地球のふちに見える光） -----
+  // 高さ約95kmの酸素原子が出す緑の光と、約250kmのかすかな赤い光。
+  // 視線がこの光る層を通る道のりの長さで明るさが決まる（ふちを横切る視線ほど長く通るので明るい）。
+  // a: 視線が地球の中心に一番近づく点の高さ(km)。地球に当たる視線は負になる。
+  const AG = (() => {
+    const R = EARTH_KM, A0 = -150, STEP = 2.5, N = 181;
+    const layers = [[95, 12, 1], [250, 45, 0.05]]; // [高さ, 厚さ, 強さ]
+    function column(a, [h0, w, k]) {
+      // ∫ E(h) (R+h)/√((R+h)²-(R+a)²) dh を、u=√(h-a) と置いてなめらかに積分する
+      const lo = Math.sqrt(Math.max(0, -a)), hi = Math.sqrt(600 - a), n = 400;
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const u = lo + (hi - lo) * (i + 0.5) / n, h = a + u * u;
+        if (h < 0) continue;
+        sum += k * Math.exp(-(((h - h0) / w) ** 2)) * (R + h) * 2 / Math.sqrt(2 * R + h + a);
+      }
+      return sum * (hi - lo) / n;
+    }
+    const g = new Float32Array(N), rd = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const a = A0 + i * STEP; g[i] = column(a, layers[0]); rd[i] = column(a, layers[1]); }
+    // 宇宙側（両側を通る）の一番明るいところを 1 にそろえる
+    let mx = 0; for (let i = 0; i < N; i++) if (A0 + i * STEP >= 0) mx = Math.max(mx, 2 * g[i]);
+    for (let i = 0; i < N; i++) { g[i] /= mx; rd[i] /= mx; }
+    // 表より下（地球の真ん中寄り）は、薄い層を斜めに1回通る近似で続ける
+    const thin = (a, h0) => (R + h0) / Math.sqrt((R + h0) ** 2 - (R + a) ** 2);
+    const kg = g[0] / thin(A0, 95), kr = rd[0] / thin(A0, 250);
+    function at(a) {
+      if (a <= A0) return [kg * thin(Math.max(a, -R + 1), 95), kr * thin(Math.max(a, -R + 1), 250)];
+      const f = Math.min(N - 1.001, (a - A0) / STEP), i = Math.floor(f), t = f - i;
+      return [g[i] + (g[i + 1] - g[i]) * t, rd[i] + (rd[i + 1] - rd[i]) * t];
+    }
+    return { R, A0, STEP, N, g, rd, kg, kr, at };
+  })();
+  const AG_GREEN = [120, 255, 140], AG_RED = [255, 80, 60], AG_POWER = 0.32;
+  // 低い所を通る光は濃い大気に吸われる（地表と光る層の間が少し暗く見える）
+  const agExt = (aKm) => 1 - Math.exp(-Math.max(0, aKm) / 22);
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
   // ----- 地球のテクスチャ（昼の色・夜景・雲） -----
@@ -197,8 +234,19 @@ uniform vec2 uView, uCanvas;
 uniform float uF, uK, uCp, uSp, uMoon, uGlow, uCloudShift, uReal, uCloudGain;
 uniform mat3 uBasis;
 uniform vec3 uSun;
-uniform sampler2D uDay, uNight, uCloud, uMask, uDetail;
+uniform sampler2D uDay, uNight, uCloud, uMask, uDetail, uAirglow;
+uniform vec4 uAG; // A0, STEP, N, 地球半径(km)
+uniform vec2 uAGk; // 表より下の近似の係数（緑, 赤）
 out vec4 outColor;
+// 大気光の明るさ（緑, 赤）。aKm: 視線が一番近づく点の高さ
+vec2 airglow(float aKm) {
+  if (aKm <= uAG.x) {
+    float R = uAG.w, rc = R + max(aKm, -R + 1.0);
+    return vec2(uAGk.x * (R + 95.0) / sqrt((R + 95.0) * (R + 95.0) - rc * rc), uAGk.y * (R + 250.0) / sqrt((R + 250.0) * (R + 250.0) - rc * rc));
+  }
+  float u = ((aKm - uAG.x) / uAG.y + 0.5) / uAG.z;
+  return texture(uAirglow, vec2(u, 0.5)).rg * 4.0;
+}
 const float PI = 3.14159265;
 float sat(float x) { return clamp(x, 0.0, 1.0); }
 // 地球のふちの大気。edge: 地球のふちのピクセル（地表すぐ上の色）
@@ -213,8 +261,6 @@ vec4 skyGlow(vec3 d, vec3 lp, float alt, bool edge) {
   vec3 c = mix(vec3(wc * 215.0 + wh * 45.0, wc * 232.0 + wh * 110.0, wc * 255.0 + wh * 235.0),
                vec3(wc * 255.0 + wh * 80.0, wc * 160.0 + wh * 95.0, wc * 90.0 + wh * 210.0), dusk) / 255.0;
   float a = (core * 0.9 + halo * 0.5) * max(day, dusk * 0.9) * uGlow;
-  float ag = edge ? 0.0 : exp(-pow((alt - 0.0148) / 0.0011, 2.0)) * (1.0 - day) * 0.3 * uGlow;
-  if (ag > 0.002) { c = mix(c, vec3(110.0, 255.0, 150.0) / 255.0, ag / (a + ag)); a += ag; }
   if (!edge && alt > 0.05) a = 0.0;
   return vec4(c, sat(a));
 }
@@ -279,12 +325,23 @@ void main() {
   float haze = pow(1.0 - sat(mu * 3.2), 3.0) * (0.4 + 0.6 * sat(dt * 2.0 + 0.5)) * uGlow;
   float thin = 0.08 * light;
   c = mix(c, vec3(120.0, 175.0, 255.0) / 255.0, vec3(haze * 0.8 + thin * 0.3, haze * 0.8 + thin * 0.5, haze * 0.85 + thin));
+  // 大気光（夜側だけ）。地球に当たる視線は、光る層を手前で1回通る
+  float aKm = (cpl - 1.0) * uAG.w;
+  vec2 agv = airglow(aKm) * ${AG_POWER.toFixed(3)} * uGlow;
+  float nightQ = pow(1.0 - sat(dt * 3.0 + 0.35), 2.0);
+  c += (vec3(${AG_GREEN.map((v) => (v / 255).toFixed(3)).join(', ')}) * agv.x + vec3(${AG_RED.map((v) => (v / 255).toFixed(3)).join(', ')}) * agv.y) * nightQ * 0.4;
   c = clamp(c, 0.0, 1.0);
+  // 宇宙側の大気光は、ふちの両側を通るので2倍
+  float nightL = pow(1.0 - sat(dot(lp, uSun) * 3.0 + 0.35), 2.0);
+  vec2 ags = agv * 2.0 * nightL * (1.0 - exp(-max(0.0, aKm) / 22.0));
+  vec3 agCol = vec3(${AG_GREEN.map((v) => (v / 255).toFixed(3)).join(', ')}) * ags.x + vec3(${AG_RED.map((v) => (v / 255).toFixed(3)).join(', ')}) * ags.y;
+  float agA = min(1.0, max(agCol.r, max(agCol.g, agCol.b)));
   // ふちは大気の色と混ぜる（色はあらかじめアルファを掛けた形で出力）
   vec4 edgeSky = skyGlow(d, lp, 0.0, true);
   vec4 skyOut = cov > 0.0 ? edgeSky : sky;
   float sa = skyOut.a * (1.0 - cov);
-  outColor = vec4(c * cov + skyOut.rgb * sa, cov + sa);
+  vec3 rgb = c * cov + skyOut.rgb * sa + agCol * (1.0 - cov);
+  outColor = vec4(min(rgb, vec3(1.0)), min(1.0, cov + sa + agA * (1.0 - cov)));
 }`;
 
   function createGL(o) {
@@ -311,7 +368,7 @@ void main() {
     const loc = gl.getAttribLocation(prog, 'p');
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    ['uView', 'uCanvas', 'uF', 'uK', 'uCp', 'uSp', 'uMoon', 'uGlow', 'uCloudShift', 'uReal', 'uCloudGain', 'uBasis', 'uSun', 'uDay', 'uNight', 'uCloud', 'uMask', 'uDetail']
+    ['uView', 'uCanvas', 'uF', 'uK', 'uCp', 'uSp', 'uMoon', 'uGlow', 'uCloudShift', 'uReal', 'uCloudGain', 'uBasis', 'uSun', 'uDay', 'uNight', 'uCloud', 'uMask', 'uDetail', 'uAirglow', 'uAG', 'uAGk']
       .forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
     const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
     const maxAniso = aniso ? Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0;
@@ -352,6 +409,14 @@ void main() {
     const det = new Uint8Array(DN * DN);
     for (let i = 0; i < det.length; i++) det[i] = DETAIL[i] * 255;
     texs.detail = texture(4, { w: DN, h: DN, data: det }, true, true);
+    // 大気光の表（緑=R, 赤=G。0〜4 を 0〜255 にして入れる）
+    const agd = new Uint8Array(AG.N * 4);
+    for (let i = 0; i < AG.N; i++) { agd[i * 4] = Math.min(255, AG.g[i] / 4 * 255); agd[i * 4 + 1] = Math.min(255, AG.rd[i] / 4 * 255); agd[i * 4 + 3] = 255; }
+    texs.airglow = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, texs.airglow);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, AG.N, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, agd);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     if (o.imageBase !== undefined) {
       Promise.all(['earth-day.jpg', 'earth-night.jpg', 'earth-clouds.jpg'].map((n) => loadImage(o.imageBase + n))).then(([dIm, nIm, cIm]) => {
         gl.deleteTexture(texs.day); gl.deleteTexture(texs.night); gl.deleteTexture(texs.cloud);
@@ -380,8 +445,9 @@ void main() {
       // 局所座標（右, 天頂, 進行方向）→ 地球の座標。列が r, n, h
       gl.uniformMatrix3fv(U.uBasis, false, [rx, ry, rz, nx, ny, nz, hx, hy, hz]);
       gl.uniform3f(U.uSun, sun[0], sun[1], sun[2]);
-      ['uDay', 'uNight', 'uCloud', 'uMask', 'uDetail'].forEach((n, i) => gl.uniform1i(U[n], i));
-      const order = [texs.day, texs.night, texs.cloud, texs.mask, texs.detail];
+      ['uDay', 'uNight', 'uCloud', 'uMask', 'uDetail', 'uAirglow'].forEach((n, i) => gl.uniform1i(U[n], i));
+      gl.uniform4f(U.uAG, AG.A0, AG.STEP, AG.N, AG.R); gl.uniform2f(U.uAGk, AG.kg, AG.kr);
+      const order = [texs.day, texs.night, texs.cloud, texs.mask, texs.detail, texs.airglow];
       order.forEach((tx, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); });
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -455,7 +521,7 @@ void main() {
         dx: new Float32Array(n), dy: new Float32Array(n), dz: new Float32Array(n),
         mu: new Float32Array(n), alt: new Float32Array(n), hz: new Float32Array(n),
         core: new Float32Array(n), halo: new Float32Array(n), agS: new Float32Array(n),
-        lpx: new Float32Array(n), lpy: new Float32Array(n), lpz: new Float32Array(n),
+        lpx: new Float32Array(n), lpy: new Float32Array(n), lpz: new Float32Array(n), cl: new Float32Array(n),
       };
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
       for (let py = 0; py < gh; py++) {
@@ -485,7 +551,7 @@ void main() {
           const tc = Math.max(0, -c.b);
           const cpx = c.dx * tc, cpy = k + c.dy * tc, cpz = c.dz * tc, cpl = Math.hypot(cpx, cpy, cpz);
           const alt = Math.max(0, cpl - 1);
-          P.alt[i] = alt;
+          P.alt[i] = alt; P.cl[i] = cpl;
           // 大気の層の濃さ（高さだけで決まるので前もって計算）
           P.lpx[i] = cpx / cpl; P.lpy[i] = cpy / cpl; P.lpz[i] = cpz / cpl;
           P.core[i] = Math.exp(-alt / 0.0016); P.halo[i] = Math.exp(-alt / 0.0055);
@@ -515,7 +581,6 @@ void main() {
       const { w, h, day, lights, water, mw, mh, clouds, cw, ch, cloudGain } = tex;
       // 地球のふちの大気（高さ a は地球半径を1とした単位。0.001 ≒ 6km）
       // 昼：地表すぐ上は白っぽい水色、上へ行くほど濃い青になって宇宙の黒に溶ける。
-      // 夜：ふちの少し上（高さ90〜100km）に、薄い緑の大気光が浮かぶ。
       const sky = [0, 0, 0, 0];
       function skyGlow(i, edge) {
         const dx = P.dx[i], dy = P.dy[i], dz = P.dz[i];
@@ -531,10 +596,18 @@ void main() {
         let gg = mix(wc * 232 + wh * 110, wc * 160 + wh * 95, dusk);
         let bb = mix(wc * 255 + wh * 235, wc * 90 + wh * 210, dusk);
         let aa = (core * 0.9 + halo * 0.5) * Math.max(day, dusk * 0.9) * glow;
-        // 夜の大気光（緑の細い帯）
-        const ag = (edge ? 0 : P.agS[i]) * (1 - day) * 0.3 * glow;
-        if (ag > 0.002) { const t = ag / (aa + ag); rr = mix(rr, 110, t); gg = mix(gg, 255, t); bb = mix(bb, 150, t); aa += ag; }
-        sky[0] = rr; sky[1] = gg; sky[2] = bb;
+        // 大気光（夜側。ふちの両側を通るので2倍）。ふちのピクセルは地球側で足す
+        if (!edge) {
+          const night = (1 - day) * (1 - day), [ga, ra] = AG.at(P.alt[i] * EARTH_KM);
+          const ex = agExt(P.alt[i] * EARTH_KM);
+          const kG = ga * 2 * AG_POWER * glow * night * ex, kR = ra * 2 * AG_POWER * glow * night * ex;
+          const ar = AG_GREEN[0] * kG + AG_RED[0] * kR, agg = AG_GREEN[1] * kG + AG_RED[1] * kR, ab = AG_GREEN[2] * kG + AG_RED[2] * kR;
+          const agA = Math.min(1, Math.max(ar, agg, ab) / 255);
+          const sa = clamp01(aa), A = Math.min(1, sa + agA);
+          if (A > 0) { rr = (rr * sa + ar) / A; gg = (gg * sa + agg) / A; bb = (bb * sa + ab) / A; }
+          aa = A;
+        }
+        sky[0] = Math.min(255, rr); sky[1] = Math.min(255, gg); sky[2] = Math.min(255, bb);
         sky[3] = clamp01(aa);
       }
       const data = img.data;
@@ -609,6 +682,12 @@ void main() {
         const haze = P.hz[i] * (0.4 + 0.6 * clamp01(dot * 2 + 0.5)) * glow;
         const thin = 0.08 * light; // 大気の青み（真下でもうっすら）
         r = mix(r, 120, haze * 0.8 + thin * 0.3); g = mix(g, 175, haze * 0.8 + thin * 0.5); b = mix(b, 255, haze * 0.85 + thin);
+        // 大気光（夜側）：地球に当たる視線は光る層を手前で1回通る
+        const nq = 1 - clamp01(dot * 3 + 0.35);
+        if (nq > 0) {
+          const [ga, ra] = AG.at((P.cl[i] - 1) * EARTH_KM), kk = AG_POWER * glow * nq * nq * 0.4;
+          r += (AG_GREEN[0] * ga + AG_RED[0] * ra) * kk; g += (AG_GREEN[1] * ga + AG_RED[1] * ra) * kk; b += (AG_GREEN[2] * ga + AG_RED[2] * ra) * kk;
+        }
         const cov = P.cov[i];
         if (cov < 1) {
           skyGlow(i, true);

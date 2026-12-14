@@ -52,7 +52,7 @@
 
     // 外側の光
     const glow = x.createRadialGradient(0, 0, R * 0.9, 0, 0, R + pad);
-    glow.addColorStop(0, tone(base, 0.3, opts.gold ? 0.4 : 0.22));
+    glow.addColorStop(0, tone(base, 0.4, opts.gold ? 0.28 : 0.06));
     glow.addColorStop(1, tone(base, 0.3, 0));
     x.fillStyle = glow;
     x.beginPath(); x.arc(0, 0, R + pad, 0, Math.PI * 2); x.fill();
@@ -62,9 +62,10 @@
     const body = x.createRadialGradient(0, 0, 0, 0, 0, R);
     body.addColorStop(0, tone(base, 0.35, opts.gold ? 0.2 : 0.12));
     body.addColorStop(0.55, tone(base, 0.15, opts.gold ? 0.26 : 0.18));
-    body.addColorStop(0.82, tone(base, 0, 0.42));
-    body.addColorStop(0.95, tone(base, -0.25, 0.7));
-    body.addColorStop(1, tone(base, -0.4, 0.85));
+    body.addColorStop(0.8, tone(base, 0, 0.3));
+    body.addColorStop(0.94, tone(base, -0.1, 0.5));
+    body.addColorStop(0.985, tone(base, -0.3, 0.62));
+    body.addColorStop(1, tone(base, -0.3, 0.2));
     x.fillStyle = body;
     x.beginPath(); x.arc(0, 0, R, 0, Math.PI * 2); x.fill();
 
@@ -86,9 +87,15 @@
     drawSurface(ox);
     function drawSurface(x) {
       // ふち
-      x.lineWidth = 1.5;
-      x.strokeStyle = tone(base, 0.7, 0.7);
-      x.beginPath(); x.arc(0, 0, R - 0.75, 0, Math.PI * 2); x.stroke();
+      x.lineWidth = 0.6;
+      x.strokeStyle = tone(base, 0.85, 0.5);
+      x.beginPath(); x.arc(0, 0, R - 0.4, 0, Math.PI * 2); x.stroke();
+      // 光の当たる側（左上）と、反対側（右下）の縁だけ少し明るい
+      const rim = x.createLinearGradient(-R, -R, R, R);
+      rim.addColorStop(0, 'rgba(255,255,255,.55)'); rim.addColorStop(0.35, 'rgba(255,255,255,0)');
+      rim.addColorStop(0.75, 'rgba(255,255,255,0)'); rim.addColorStop(1, 'rgba(255,255,255,.3)');
+      x.strokeStyle = rim; x.lineWidth = 0.9;
+      x.beginPath(); x.arc(0, 0, R - 1.2, 0, Math.PI * 2); x.stroke();
       // ハイライト
       x.save();
       x.translate(-R * 0.38, -R * 0.45);
