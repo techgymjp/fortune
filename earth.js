@@ -118,7 +118,39 @@
       const band = 0.58 + 0.22 * Math.cos(lat * Math.PI / 180 * 3);
       for (let x = 0; x < cw; x++) clouds[y * cw + x] = clamp01((cn[y * cw + x] - 0.6 + band * 0.22) * 4.5);
     }
-    return { w, h, day, lights, water, clouds, cw, ch };
+    // 共通の形式（昼：RGBA、夜景・雲：0〜255）にそろえる
+    const day4 = new Uint8ClampedArray(w * h * 4), lt8 = new Uint8Array(w * h), cl8 = new Uint8Array(cw * ch);
+    for (let i = 0; i < w * h; i++) { day4[i * 4] = day[i * 3]; day4[i * 4 + 1] = day[i * 3 + 1]; day4[i * 4 + 2] = day[i * 3 + 2]; lt8[i] = lights[i] * 255; }
+    for (let i = 0; i < cw * ch; i++) cl8[i] = clouds[i] * 255;
+    return { w, h, day: day4, lights: lt8, water, mw: w, mh: h, clouds: cl8, cw, ch, cloudGain: 0.88, real: false };
+  }
+
+  // ----- 本物の衛星画像（NASA Blue Marble / Black Marble / 雲） -----
+  function loadImage(src) {
+    return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+  }
+  function pixels(im, maxW) {
+    const sc = Math.min(1, maxW / im.width);
+    const cw = Math.round(im.width * sc), ch = Math.round(im.height * sc);
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(im, 0, 0, cw, ch);
+    return { w: cw, h: ch, data: x.getImageData(0, 0, cw, ch).data };
+  }
+  async function loadReal(base, fallback, maxW) {
+    const [dIm, nIm, cIm] = await Promise.all([loadImage(base + 'earth-day.jpg'), loadImage(base + 'earth-night.jpg'), loadImage(base + 'earth-clouds.jpg')]);
+    const d = pixels(dIm, maxW), n = pixels(nIm, d.w), c = pixels(cIm, maxW / 2);
+    // 昼の色：少し明るく、宇宙から見た鮮やかさに
+    const lut = new Uint8ClampedArray(256);
+    for (let i = 0; i < 256; i++) lut[i] = Math.pow(i / 255, 0.82) * 255 * 1.06;
+    const day = new Uint8ClampedArray(d.w * d.h * 4);
+    for (let i = 0; i < d.w * d.h; i++) { day[i * 4] = lut[d.data[i * 4]]; day[i * 4 + 1] = lut[d.data[i * 4 + 1]]; day[i * 4 + 2] = lut[d.data[i * 4 + 2]]; }
+    // 夜景：暗い背景を落として街の光だけを残す
+    const lights = new Uint8Array(d.w * d.h);
+    for (let i = 0; i < d.w * d.h; i++) { const v = Math.max(0, (n.data[i * 4] - 28) / 227); lights[i] = Math.pow(v, 1.35) * 255; }
+    const clouds = new Uint8Array(c.w * c.h);
+    for (let i = 0; i < c.w * c.h; i++) clouds[i] = c.data[i * 4];
+    return { w: d.w, h: d.h, day, lights, water: fallback.water, mw: fallback.mw, mh: fallback.mh, clouds, cw: c.w, ch: c.h, cloudGain: 0.92, real: true };
   }
 
   // ----- 衛星からのビュー -----
@@ -130,7 +162,11 @@
     const f = (viewW / 2) / Math.tan(hfov / 2);
     const dip = Math.acos(1 / k); // 地平線の見下ろし角
     const pitch = dip - Math.atan(((opts.horizonY || viewH * 0.55) - viewH / 2) / f); // カメラを下に向ける角度
-    const tex = buildTextures();
+    let tex = buildTextures(); // まずは生成したテクスチャで描き、衛星画像が届いたら差し替える
+    if (opts.imageBase !== undefined) {
+      const maxW = (navigator.deviceMemory && navigator.deviceMemory <= 2) ? 2048 : 4096;
+      loadReal(opts.imageBase, tex, maxW).then((t) => { tex = t; }).catch(() => { /* 生成テクスチャのまま */ });
+    }
     let res = opts.res || 1;
     let gw, gh, canvas, cctx, img, P;
 
@@ -184,9 +220,9 @@
       const rx = hy * nz - hz * ny, ry = hz * nx - hx * nz, rz = hx * ny - hy * nx;
       const [lx, ly, lz] = sun;
 
-      const { w, h, day, lights, water, clouds, cw, ch } = tex;
+      const { w, h, day, lights, water, mw, mh, clouds, cw, ch, cloudGain } = tex;
       const data = img.data;
-      const cloudShift = time * 0.004;
+      const cloudShift = time * 0.00002; // 雲はゆっくり流れる
       for (let i = 0, n = gw * gh; i < n; i++) {
         const o = i * 4;
         if (!P.hit[i]) {
@@ -213,52 +249,53 @@
         const ez = qx * rz + qy * nz + qz * hz;
         const lat = Math.asin(ez < -1 ? -1 : ez > 1 ? 1 : ez);
         const lon = Math.atan2(ey, ex);
-        const u = (lon / TAU + 0.5) * w, v = (0.5 - lat / Math.PI) * h;
-        // 双線形補間で色を取る（近くで見てもブロック状にならないように）
-        const x0 = Math.floor(u), y0 = Math.min(h - 2, Math.max(0, Math.floor(v - 0.5)));
-        const fx = u - x0, fy = clamp01(v - 0.5 - y0);
-        const xa = ((x0 % w) + w) % w, xb = (xa + 1) % w;
-        const i00 = y0 * w + xa, i10 = y0 * w + xb, i01 = i00 + w, i11 = i10 + w;
-        const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
-        let r = day[i00 * 3] * w00 + day[i10 * 3] * w10 + day[i01 * 3] * w01 + day[i11 * 3] * w11;
-        let g = day[i00 * 3 + 1] * w00 + day[i10 * 3 + 1] * w10 + day[i01 * 3 + 1] * w01 + day[i11 * 3 + 1] * w11;
-        let b = day[i00 * 3 + 2] * w00 + day[i10 * 3 + 2] * w10 + day[i01 * 3 + 2] * w01 + day[i11 * 3 + 2] * w11;
-        const wat = water[i00] * w00 + water[i10] * w10 + water[i01] * w01 + water[i11] * w11;
+        const fu = lon / TAU + 0.5, fv = 0.5 - lat / Math.PI; // 0〜1
+        // 昼の色（衛星画像）を双線形補間で取る
+        let x0, y0, ax, ay, i00, i10, i01, i11;
+        {
+          const u = fu * w - 0.5, v = Math.min(h - 1.001, Math.max(0, fv * h - 0.5));
+          x0 = Math.floor(u); y0 = v | 0; ax = u - x0; ay = v - y0;
+          const xa = ((x0 % w) + w) % w, xb = (xa + 1) % w;
+          i00 = y0 * w + xa; i10 = y0 * w + xb; i01 = i00 + w; i11 = i10 + w;
+        }
+        const w00 = (1 - ax) * (1 - ay), w10 = ax * (1 - ay), w01 = (1 - ax) * ay, w11 = ax * ay;
+        let r = day[i00 * 4] * w00 + day[i10 * 4] * w10 + day[i01 * 4] * w01 + day[i11 * 4] * w11;
+        let g = day[i00 * 4 + 1] * w00 + day[i10 * 4 + 1] * w10 + day[i01 * 4 + 1] * w01 + day[i11 * 4 + 1] * w11;
+        let b = day[i00 * 4 + 2] * w00 + day[i10 * 4 + 2] * w10 + day[i01 * 4 + 2] * w01 + day[i11 * 4 + 2] * w11;
+        // 夜の街明かり（同じ解像度）
+        const lt = (lights[i00] * w00 + lights[i10] * w10 + lights[i01] * w01 + lights[i11] * w11) / 255;
+        // 海（陸地マスクから）
+        const wat = water[Math.min(mh - 1, (fv * mh) | 0) * mw + (((fu * mw) | 0) % mw)];
         // 光（地面の法線＝交点の位置）
         const dot = qx * lx + qy * ly + qz * lz;
-        const light = clamp01(dot * 1.25 + 0.1);
-        const amb = moonlight * (1 - light); // 夜側は月明かりでうっすら青く見える
-        r = r * light + r * amb * 0.5; g = g * light + g * amb * 0.6; b = b * light + b * amb * 0.9 + 6 * amb;
+        const light = clamp01(dot * 1.2 + 0.06);
+        const amb = moonlight * (1 - light); // 夜側は月明かりでうっすら見える
+        r = r * light + r * amb * 0.45; g = g * light + g * amb * 0.55; b = b * light + b * amb * 0.85 + 5 * amb;
         // 夕焼け色（明暗の境目）
-        const dusk = clamp01(1 - Math.abs(dot) * 6) * 0.6;
-        r += 70 * dusk; g += 25 * dusk;
-        // 雲（高いところを流れる）
-        let cu = (lon / TAU + 0.5 + cloudShift) % 1; if (cu < 0) cu += 1;
-        // 雲も双線形補間でなめらかに
-        const cx = cu * cw - 0.5, cy2 = Math.min(ch - 1.001, Math.max(0, v / h * ch - 0.5));
-        const cx0 = Math.floor(cx), cy0 = cy2 | 0, cfx = cx - cx0, cfy = cy2 - cy0;
-        const ca0 = ((cx0 % cw) + cw) % cw, ca1 = (ca0 + 1) % cw, crow = cy0 * cw, crow2 = Math.min(ch - 1, cy0 + 1) * cw;
-        let ca = (clouds[crow + ca0] * (1 - cfx) + clouds[crow + ca1] * cfx) * (1 - cfy) + (clouds[crow2 + ca0] * (1 - cfx) + clouds[crow2 + ca1] * cfx) * cfy;
-        ca = ca * ca * (3 - 2 * ca); // 雲のふちをくっきり
-        const cl = 250 * (0.1 + 0.9 * light) + 70 * amb;
-        r = mix(r, cl + 30 * dusk, ca * 0.88); g = mix(g, cl, ca * 0.88); b = mix(b, cl + 6, ca * 0.88);
+        const dusk = clamp01(1 - Math.abs(dot) * 6) * 0.55;
+        r += 60 * dusk * light + 20 * dusk; g += 18 * dusk;
+        // 雲（衛星画像の雲。少しずつ流れる）
+        let cu = (fu + cloudShift) % 1; if (cu < 0) cu += 1;
+        const cxf = cu * cw - 0.5, cyf = Math.min(ch - 1.001, Math.max(0, fv * ch - 0.5));
+        const cx0 = Math.floor(cxf), cy0 = cyf | 0, cfx = cxf - cx0, cfy = cyf - cy0;
+        const ca0 = ((cx0 % cw) + cw) % cw, ca1 = (ca0 + 1) % cw, crow = cy0 * cw, crow2 = crow + cw;
+        const ca = ((clouds[crow + ca0] * (1 - cfx) + clouds[crow + ca1] * cfx) * (1 - cfy) + (clouds[crow2 + ca0] * (1 - cfx) + clouds[crow2 + ca1] * cfx) * cfy) / 255 * cloudGain;
+        const cl = 250 * (0.08 + 0.92 * light) + 60 * amb;
+        r = mix(r, cl + 40 * dusk, ca); g = mix(g, cl + 8 * dusk, ca); b = mix(b, cl + 4, ca);
         // 夜景
-        const dark = 1 - clamp01(dot * 4 + 0.35);
-        if (dark > 0) {
-          const lt = lights[i00] * w00 + lights[i10] * w10 + lights[i01] * w01 + lights[i11] * w11;
-          if (lt > 0) { const li = lt * dark * (1 - ca * 0.6) * 330; r += li; g += li * 0.74; b += li * 0.38; }
-        }
+        const dark = 1 - clamp01(dot * 4 + 0.3);
+        if (dark > 0 && lt > 0.01) { const li = lt * dark * (1 - ca * 0.65) * 300; r += li; g += li * 0.76; b += li * 0.42; }
         // 海のきらめき（太陽の反射）
         if (wat > 0.1 && dot > 0) {
-          let hx2 = lx - P.dx[i], hy2 = ly - P.dy[i], hz2 = lz - P.dz[i];
-          const hl = Math.hypot(hx2, hy2, hz2);
-          const sp2 = (qx * hx2 + qy * hy2 + qz * hz2) / hl;
-          if (sp2 > 0.9) { const s = Math.pow(sp2, 120) * 255 * wat * (1 - ca); r += s; g += s * 0.95; b += s * 0.8; }
+          const hx2 = lx - P.dx[i], hy2 = ly - P.dy[i], hz2 = lz - P.dz[i];
+          const sp2 = (qx * hx2 + qy * hy2 + qz * hz2) / Math.hypot(hx2, hy2, hz2);
+          if (sp2 > 0.85) { const s2 = (Math.pow(sp2, 90) * 230 + Math.pow(sp2, 12) * 28) * wat * (1 - ca); r += s2; g += s2 * 0.95; b += s2 * 0.82; }
         }
         // 遠くほど大気でかすむ（地平線付近が青白く光る）
         const mu = P.mu[i];
         const haze = Math.pow(1 - clamp01(mu * 3.2), 3) * (0.4 + 0.6 * clamp01(dot * 2 + 0.5)) * glow;
-        r = mix(r, 120, haze * 0.8); g = mix(g, 175, haze * 0.8); b = mix(b, 255, haze * 0.85);
+        const thin = 0.08 * light; // 大気の青み（真下でもうっすら）
+        r = mix(r, 120, haze * 0.8 + thin * 0.3); g = mix(g, 175, haze * 0.8 + thin * 0.5); b = mix(b, 255, haze * 0.85 + thin);
         data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = 255;
       }
       cctx.putImageData(img, 0, 0);
@@ -296,7 +333,7 @@
       const b = k * dy, disc = b * b - (k * k - 1);
       return disc > 0 && -b - Math.sqrt(disc) > 0;
     }
-    return { draw, setRes, get res() { return res; }, horizonAt, project, occluded };
+    return { draw, setRes, get res() { return res; }, horizonAt, project, occluded, get realTextures() { return tex.real; } };
   }
 
   window.EarthView = { create };

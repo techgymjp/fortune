@@ -537,7 +537,7 @@
   // ===== 背景：高度400kmの人工衛星から見た地球と宇宙 =====
   const HORIZON_Y = 430; // 画面中央での地平線の高さ
   let earth = null;
-  try { earth = EarthView.create({ viewW: W, viewH: H, altitudeKm: 400, horizonY: HORIZON_Y, hfovDeg: 74, res: 1 }); } catch (e) { earth = null; }
+  try { earth = EarthView.create({ viewW: W, viewH: H, altitudeKm: 400, horizonY: HORIZON_Y, hfovDeg: 74, res: 1, imageBase: 'img/' }); } catch (e) { earth = null; }
 
   // ----- 衛星軌道：本物の軌道（高度400km・傾斜角51.6°・約90分で一周）を再現 -----
   // 慣性空間での軌道面（P, Q）を u だけ進め、地球の自転（恒星時）で地球固定座標に直す。
@@ -1178,6 +1178,7 @@
       get state() { return state; },
       get game() { return g; },
       get audio() { return [Sound.state, Sound.playing]; },
+      get realEarth() { return earth && earth.realTextures; },
       finish(score = 2500) { if (g && state === 'play') { g.score = score; g.t = GAME_TIME - 0.01; } },
       tapGood() {
         if (!g) return false;
