@@ -13,6 +13,7 @@
     missNote: 'ポジティブな言葉を5回見逃してもおしまい。',
     goalNote: '3分間やり抜けばエクササイズ達成！徳が上がり、お土産にオリジナルのラッキーカードがもらえます。',
     start: '幸運衛星をつかまえて',
+    soundLoading: '音を準備中…',
     language: '言語',
     bestLabel: '最高運気',
     virtueLabel: '徳',

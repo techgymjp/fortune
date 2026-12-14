@@ -13,6 +13,7 @@
     missNote: '5 olumlu kelimeyi kaçırırsan da oyun biter.',
     goalNote: 'Egzersizi bitirmek için 3 dakika dayan! Erdemin artar ve hatıra olarak özel bir Şans Kartı kazanırsın.',
     start: 'Şans uydularını yakala',
+    soundLoading: 'Ses yükleniyor…',
     language: 'Dil',
     bestLabel: 'En iyi şans',
     virtueLabel: 'Erdem',

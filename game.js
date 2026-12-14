@@ -69,7 +69,7 @@
 
   // ===== サウンド（WebAudioで生成） =====
   const Sound = (() => {
-    let ac = null, master = null, bgmGain = null, sfxGain = null, noiseBuf = null;
+    let ac = null, master = null, bgmGain = null, sfxGain = null, noiseBuf = null, verb = null;
     let muted = localStorage.getItem(SK + 'muted') === '1';
     // iPhone のマナーモード中でも鳴るように、音声の種類を「再生」にする。
     // 新しい Safari は audioSession で、古い端末は無音の <audio> を一度流して切り替える。
@@ -89,20 +89,43 @@
         const pr = el.play(); if (pr && pr.catch) pr.catch(() => {});
       } catch (e) { /* 無視 */ }
     }
-    function init() {
-      unlockIOS();
-      if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return true; }
+    // 音の部品（残響・風・ノイズ）を前もって作っておく。ゲーム中に作ると処理が止まって音が途切れるため。
+    // latencyHint 'playback'：少し大きめの再生バッファで、描画が重い場面でも音切れしにくくする。
+    function build() {
+      if (ac) return true;
       try {
-        ac = new (window.AudioContext || window.webkitAudioContext)();
-        if (ac.state !== 'running') ac.resume().catch(() => {});
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 未対応 */ }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        try { ac = new AC({ latencyHint: 'playback' }); } catch (e) { ac = new AC(); }
         master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
         bgmGain = ac.createGain(); bgmGain.gain.value = 0.7; bgmGain.connect(master);
         sfxGain = ac.createGain(); sfxGain.gain.value = 0.8; sfxGain.connect(master);
         noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate);
         const d = noiseBuf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        verb = makeVerb();
+        windBuf();
         return true;
-      } catch (e) { return false; }
+      } catch (e) { ac = null; return false; }
+    }
+    function init() {
+      unlockIOS();
+      if (!build()) return false;
+      if (ac.state !== 'running') ac.resume().catch(() => {});
+      return true;
+    }
+    // 音が本当に鳴り始めるまで待つ（最大 2.5 秒。鳴らない端末でもゲームは始められる）
+    function ready() {
+      if (!init()) return Promise.resolve(false);
+      return new Promise((resolve) => {
+        const t0 = performance.now(), c0 = ac.currentTime;
+        const check = () => {
+          if (ac.state === 'running' && ac.currentTime > c0 + 0.15) resolve(true);
+          else if (performance.now() - t0 > 2500) resolve(false);
+          else { if (ac.state !== 'running') ac.resume().catch(() => {}); setTimeout(check, 50); }
+        };
+        check();
+      });
     }
     const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
     function note(midi, time, dur, { type = 'sine', vol = 0.2, dest, attack = 0.005, partials = null } = {}) {
@@ -136,7 +159,7 @@
       [28, [55, 59, 62, 69]],
     ];
     const STEPS_PER_CHORD = 16; // 8分音符16個（約7秒）で和音が変わる
-    let bgm = null, verb = null;
+    let bgm = null;
     function makeVerb() {
       // 長い残響（宇宙の広がり）：ノイズを減衰させたインパルス応答
       const len = Math.floor(ac.sampleRate * 5.5), ir = ac.createBuffer(2, len, ac.sampleRate);
@@ -175,7 +198,8 @@
       const wg = ac.createGain(); wg.gain.value = 0.07;
       wind.connect(wf).connect(wg).connect(bus); wind.start();
       bgm = { next: ac.currentTime + 0.2, step: 0, tempo: 1, timer: null, bus, echo, padF, nodes: [lfo, wl, wind], last: 76 };
-      bgm.timer = setInterval(scheduleBgm, 50);
+      bgm.timer = setInterval(scheduleBgm, 100);
+      scheduleBgm();
     }
     let wbuf = null;
     function windBuf() {
@@ -217,7 +241,9 @@
     function scheduleBgm() {
       if (!bgm) return;
       const eighth = 60 / (68 * bgm.tempo) / 2;
-      while (bgm.next < ac.currentTime + 0.3) {
+      // 1.2 秒先まで予約しておく（描画で処理が遅れても音が途切れない）
+      if (bgm.next < ac.currentTime) bgm.next = ac.currentTime + 0.05;
+      while (bgm.next < ac.currentTime + 1.2) {
         const s = bgm.step, ci = Math.floor(s / STEPS_PER_CHORD) % PROG.length, inC = s % STEPS_PER_CHORD, tm = bgm.next;
         const [bass, chord] = PROG[ci];
         const chordLen = eighth * STEPS_PER_CHORD;
@@ -341,7 +367,7 @@
     // 広告の表示中などに音を止める・戻す
     function suspend() { if (ac && ac.state === 'running') ac.suspend(); }
     function resume() { if (ac && ac.state === 'suspended') ac.resume(); }
-    return { init, startBgm, stopBgm, setTempo, sfx, setMuted, suspend, resume, get muted() { return muted; }, get state() { return ac ? ac.state : 'none'; }, get playing() { return !!bgm; } };
+    return { init, build, ready, startBgm, stopBgm, setTempo, sfx, setMuted, suspend, resume, get muted() { return muted; }, get state() { return ac ? ac.state : 'none'; }, get playing() { return !!bgm; } };
   })();
   const sfx = Sound.sfx;
   window.Sound = Sound; // 広告（ads.js）が音を止めるのに使う
@@ -353,6 +379,8 @@
     ['pointerdown', 'keydown', 'touchend'].forEach((ev) => window.removeEventListener(ev, firstTouch, true));
   };
   ['pointerdown', 'keydown', 'touchend'].forEach((ev) => window.addEventListener(ev, firstTouch, true));
+  // 音の部品は読み込み直後に作っておく（最初のタッチで鳴らすのは init/resume だけにする）
+  setTimeout(() => Sound.build(), 600);
   $('muteBtn').addEventListener('click', () => {
     Sound.setMuted(!Sound.muted);
     $('muteBtn').textContent = Sound.muted ? '🔇' : '🔊';
@@ -1732,8 +1760,23 @@
     }
     next();
   }
-  $('startBtn').addEventListener('click', () => { Sound.init(); withInterstitial(startGame); });
-  $('retryBtn').addEventListener('click', () => withInterstitial(startGame));
+  // 音の準備ができてからゲームを始める
+  let starting = false;
+  async function startFlow() {
+    if (starting || adBusy) return;
+    starting = true;
+    const btns = [$('startBtn'), $('retryBtn')];
+    const slow = setTimeout(() => btns.forEach((b) => { b.disabled = true; b.dataset.label = b.textContent; b.textContent = t('soundLoading'); }), 150);
+    Sound.init();
+    await Sound.ready();
+    if (!document.hidden) Sound.startBgm();
+    clearTimeout(slow);
+    btns.forEach((b) => { if (b.disabled) { b.disabled = false; b.textContent = b.dataset.label; } });
+    starting = false;
+    withInterstitial(startGame);
+  }
+  $('startBtn').addEventListener('click', startFlow);
+  $('retryBtn').addEventListener('click', startFlow);
   $('titleBtn').addEventListener('click', () => withInterstitial(goTitle));
   function goTitle() {
     $('pause').classList.add('hidden');
@@ -1745,7 +1788,7 @@
     if (!Sound.playing && !document.hidden) Sound.startBgm();
   }
   window.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && state === 'title' && collEl.classList.contains('hidden') && !adBusy) { e.preventDefault(); startGame(); }
+    if ((e.key === 'Enter' || e.key === ' ') && state === 'title' && collEl.classList.contains('hidden') && !adBusy) { e.preventDefault(); startFlow(); }
   });
 
   // ---------- ポーズ（アプリ：戻るボタン・アプリの切り替え） ----------

@@ -13,6 +13,7 @@
     missNote: 'Verpasst du 5 positive Wörter, ist es auch vorbei.',
     goalNote: 'Halte 3 Minuten durch, um die Übung zu schaffen! Deine Tugend steigt und du erhältst eine eigene Glückskarte als Andenken.',
     start: 'Fang die Glückssatelliten',
+    soundLoading: 'Ton wird geladen…',
     language: 'Sprache',
     bestLabel: 'Bestes Glück',
     virtueLabel: 'Tugend',

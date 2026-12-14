@@ -13,6 +13,7 @@
     missNote: 'Miss 5 positive words and it\'s also over.',
     goalNote: 'Last 3 minutes to complete the exercise! Your virtue rises and you receive an original Lucky Card as a souvenir.',
     start: 'Catch the Lucky Satellite',
+    soundLoading: 'Loading sound…',
     language: 'Language',
     bestLabel: 'Best luck',
     virtueLabel: 'Virtue',

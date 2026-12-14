@@ -13,6 +13,7 @@
     missNote: 'Se ti sfuggono 5 parole positive, è finita lo stesso.',
     goalNote: "Resisti 3 minuti per completare l'esercizio! La tua virtù sale e ricevi una Carta Fortunata originale come ricordo.",
     start: 'Prendi i satelliti fortunati',
+    soundLoading: 'Caricamento audio…',
     language: 'Lingua',
     bestLabel: 'Record',
     virtueLabel: 'Virtù',

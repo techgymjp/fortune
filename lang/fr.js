@@ -13,6 +13,7 @@
     missNote: "Rate 5 mots positifs et c'est aussi fini.",
     goalNote: "Tiens 3 minutes pour réussir l'exercice ! Ta vertu augmente et tu reçois une Carte Chance originale en souvenir.",
     start: 'Attrape les satellites porte-bonheur',
+    soundLoading: 'Chargement du son…',
     language: 'Langue',
     bestLabel: 'Record',
     virtueLabel: 'Vertu',

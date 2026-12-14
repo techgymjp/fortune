@@ -13,6 +13,7 @@
     missNote: 'Deixar passar 5 palavras positivas também encerra o jogo.',
     goalNote: 'Aguente 3 minutos para completar o exercício! Sua virtude sobe e você ganha um Cartão da Sorte original de lembrança.',
     start: 'Pegue os satélites da sorte',
+    soundLoading: 'Carregando som…',
     language: 'Idioma',
     bestLabel: 'Melhor sorte',
     virtueLabel: 'Virtude',

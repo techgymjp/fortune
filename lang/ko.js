@@ -13,6 +13,7 @@
     missNote: '긍정적인 말을 5번 놓쳐도 끝나요.',
     goalNote: '3분을 버티면 연습 완료! 덕이 오르고 기념으로 오리지널 행운 카드를 받아요.',
     start: '행운 위성을 잡자',
+    soundLoading: '사운드 준비 중…',
     language: '언어',
     bestLabel: '최고 운',
     virtueLabel: '덕',

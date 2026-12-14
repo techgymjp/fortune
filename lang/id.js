@@ -13,6 +13,7 @@
     missNote: 'Lewatkan 5 kata positif, permainan juga berakhir.',
     goalNote: 'Bertahan 3 menit untuk menyelesaikan latihan! Poin kebaikanmu naik dan kamu dapat Kartu Hoki orisinal sebagai kenang-kenangan.',
     start: 'Tangkap satelit keberuntungan',
+    soundLoading: 'Memuat suara…',
     language: 'Bahasa',
     bestLabel: 'Hoki terbaik',
     virtueLabel: 'Kebaikan',
