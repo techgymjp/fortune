@@ -33,7 +33,7 @@ canvas { display: block; touch-action: none; border-radius: 12px; box-shadow: 0 
 }
 .sub { margin: 0; color: var(--gold); letter-spacing: .3em; font-size: 13px; }
 h1 {
-  margin: 6px 0 14px; font-family: var(--mincho); font-size: 46px; letter-spacing: .12em;
+  margin: 6px 0 14px; font-family: var(--mincho); font-size: clamp(30px, 9.5vw, 46px); letter-spacing: .06em; word-break: keep-all; overflow-wrap: anywhere;
   background: linear-gradient(180deg, #fff6d0, var(--gold) 60%, #c48a1c);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   text-shadow: 0 0 24px rgba(244, 201, 93, .35);
