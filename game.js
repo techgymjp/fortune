@@ -379,7 +379,7 @@
       type, text, orb, R: orb.R, X, Y, z: Z_FAR, vz: (Z_FAR - Z_END) / passT,
       curve: (Math.random() - 0.5) * 0.5, spin: (Math.random() - 0.5) * 0.3, x: 0, y: 0, s: 0,
       // 自転：約11秒で一周。言葉が正面に来たところから回り始める
-      spinA: -0.6 + Math.random() * 1.2, spinV: (Math.random() < 0.5 ? -1 : 1) * (Math.PI * 2) / (9.5 + Math.random() * 3),
+      spinA: Math.random() * Math.PI * 2, /* 向きはばらばら（自転の途中から現れる） */ spinV: (Math.random() < 0.5 ? -1 : 1) * (Math.PI * 2) / (9.5 + Math.random() * 3),
     };
     placeOrb(c);
     g.cards.push(c);
