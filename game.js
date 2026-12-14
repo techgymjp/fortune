@@ -350,7 +350,7 @@
   // 遠くて小さいうちにキャッチするほど高得点。
   const ORB_RES = Math.min(3, Math.max(2, window.devicePixelRatio || 1)) * 1.6;
   const Z_FAR = 3.0, Z_REF = 1.6, Z_END = 1.0, PERSP = 300;
-  const VP = { x: W / 2, y: 430 - 70 }; // 玉がやってくる遠くの一点（地平線の少し上）
+  const VP = { x: W / 2, y: 380 - 70 }; // 玉がやってくる遠くの一点（地平線の少し上）
   function spawnWord() {
     const tt = g.t, words = I18N.pack.words;
     const badRatio = Math.min(0.45, 0.27 + tt * 0.001 + (g.level - 1) * 0.015);
@@ -386,7 +386,9 @@
   }
   function placeOrb(c) {
     const k = (Z_FAR - c.z) / (Z_FAR - Z_END); // 0=遠い, 1=すぐそば
-    const X = c.X + c.curve * k, Y = c.Y - c.curve * 0.4 * k; // 衛星軌道のようにゆるく曲がる
+    // 通り過ぎた後は、そばをかすめるように外側へそれていく
+    const out = c.z < Z_END ? 1 + (Z_END - c.z) * 3 : 1;
+    const X = (c.X + c.curve * k) * out, Y = (c.Y - c.curve * 0.4 * k) * out; // 衛星軌道のようにゆるく曲がる
     c.x = VP.x + X * PERSP / c.z;
     c.y = VP.y - Y * PERSP / c.z;
     c.s = Z_REF / c.z;
@@ -438,7 +440,7 @@
     for (const q of [p, { x: drag.sx, y: drag.sy }]) {
       for (let i = g.cards.length - 1; i >= 0; i--) {
         const c = g.cards[i];
-        if (Math.hypot(q.x - c.x, q.y - c.y) <= c.R * c.s + 6) { hitWord(c, i); return; }
+        if (!c.passed && Math.hypot(q.x - c.x, q.y - c.y) <= c.R * c.s + 6) { hitWord(c, i); return; }
       }
     }
   }
@@ -577,9 +579,13 @@
       c.spinA += c.spinV * dt;
       placeOrb(c);
       const rr = c.R * c.s;
-      const gone = c.z <= Z_END || c.x < -rr || c.x > W + rr || c.y < HUD_H - 14 - rr || c.y > H + rr;
-      if (gone) {
-        g.cards.splice(i, 1);
+      const offScreen = c.x < -rr || c.x > W + rr || c.y < HUD_H - 14 - rr || c.y > H + rr;
+      // 画面の外へ出たら片づける（手前で消さず、そのまま通り過ぎる）
+      if (offScreen || c.z <= 0.25) { g.cards.splice(i, 1); if (c.passed) continue; }
+      if (c.passed) continue;
+      if (offScreen || c.z <= Z_END) {
+        // ここで「通り過ぎた」と決まる。以後はタップできず、そのまま飛び去る
+        c.passed = true;
         if (c.type === 'bad') {
           // 悪い言葉は素通りさせて忘れる：星屑になって消える
           g.score += LET_GO_POINTS;
@@ -615,7 +621,7 @@
   }
   let skyT = START_RANK;
   // ===== 背景：高度400kmの人工衛星から見た地球と宇宙 =====
-  const HORIZON_Y = 430; // 画面中央での地平線の高さ
+  const HORIZON_Y = 380; // 画面中央での地平線の高さ（地球を広く見せる）
   let earth = null;
   try { earth = EarthView.create({ viewW: W, viewH: H, altitudeKm: 400, horizonY: HORIZON_Y, hfovDeg: 74, res: 1, imageBase: 'img/' }); } catch (e) { earth = null; }
 
@@ -739,7 +745,8 @@
     mc.putImageData(img, 0, 0);
   }
 
-  let earthCost = 0, astro = null, astroAt = 0, lastFrame = null;
+  let earthCost = 0, astro = null, astroAt = 0, lastFrame = null, slowT = 0, frameDt = 1 / 60;
+  const FIXED_RES = /[?&]fixres/.test(location.search); // 確認用：解像度を固定
   function drawBackground(time) {
     const score = g ? g.score : RANK_MIN[START_RANK];
     const r = rankIndex(score);
@@ -757,12 +764,12 @@
     ctx.fillStyle = '#01020a';
     ctx.fillRect(0, 0, W, H);
     // 天の川
-    const mw = ctx.createLinearGradient(0, 0, W, HORIZON_Y);
+    const mw = ctx.createLinearGradient(0, 0, W, H * 0.7);
     mw.addColorStop(0.2, 'rgba(120,110,170,0)');
     mw.addColorStop(0.5, 'rgba(150,140,200,.10)');
     mw.addColorStop(0.8, 'rgba(120,110,170,0)');
     ctx.fillStyle = mw;
-    ctx.fillRect(0, 0, W, HORIZON_Y);
+    ctx.fillRect(0, 0, W, H); // 地平線は丸いので、まっすぐな境目ができないよう全面に塗る
     // 星（軌道の向きに合わせて流れる）
     const heading = Math.atan2(f.h[1], f.h[0]), par = (orbit.u + heading) * 160;
     ctx.fillStyle = '#fff';
@@ -800,7 +807,13 @@
       const t0 = performance.now();
       earth.draw(ctx, { nadir: f.n, heading: f.h, sun: sunL, time, glow: 0.75 + luck * 0.6, moon: Math.sin(astro.phase * Math.PI / 2) ** 2 * (moonL[1] > -0.2 ? 1 : 0.4) });
       earthCost = earthCost * 0.95 + (performance.now() - t0) * 0.05;
-      if (earthCost > 14 && earth.res > 0.5) { earth.setRes(earth.res > 0.75 ? 0.75 : 0.5); earthCost = 0; }
+      if (!FIXED_RES) {
+        if (earth.gpu) {
+          // GPUで描くときは、実際の1コマの間隔で判断（重い端末だけ解像度を下げる）
+          slowT = frameDt > 1 / 40 ? slowT + frameDt : Math.max(0, slowT - frameDt * 0.5);
+          if (slowT > 3 && earth.res > 0.6) { earth.setRes(earth.res > 0.8 ? 0.75 : 0.6); slowT = 0; }
+        } else if (earthCost > 14 && earth.res > 0.5) { earth.setRes(earth.res > 0.75 ? 0.75 : 0.5); earthCost = 0; }
+      }
       // 地平線から昇る太陽のまぶしさ（軌道上の日の出）
       if (sp && !earth.occluded(sunL)) {
         const hy = earth.horizonAt(sp.x);
@@ -1078,6 +1091,7 @@
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
+    frameDt = (now - last) / 1000;
     last = now;
     update(dt);
     draw(now / 1000);
@@ -1259,10 +1273,12 @@
       get game() { return g; },
       get audio() { return [Sound.state, Sound.playing]; },
       get realEarth() { return earth && earth.realTextures; },
+      get earthRes() { return earth && earth.res; },
+      get earthCost() { return earthCost; },
       finish(score = 2500) { if (g && state === 'play') { g.score = score; g.t = GAME_TIME - 0.01; } },
       tapGood() {
         if (!g) return false;
-        const i = g.cards.findIndex((c) => c.type !== 'bad');
+        const i = g.cards.findIndex((c) => c.type !== 'bad' && !c.passed);
         if (i >= 0) hitWord(g.cards[i], i);
         return i >= 0;
       },
