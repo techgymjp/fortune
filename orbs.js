@@ -125,17 +125,24 @@
     const s = o.s, rr = o.rr, tWl = o.tW / s, tHl = o.tH / s;
     const step = 1; // 論理ピクセル単位の帯
     const TAU = Math.PI * 2;
-    for (let u = 0; u < tWl; u += step) {
-      let th = (u + step / 2 - tWl / 2) / rr + rot;
-      th = ((th + Math.PI) % TAU + TAU) % TAU - Math.PI; // -π〜π
-      const ct = Math.cos(th);
-      if (ct <= 0.03) continue; // 裏側は見えない
-      const x0 = rr * Math.sin((u - tWl / 2) / rr + rot);
-      const x1 = rr * Math.sin((u + step - tWl / 2) / rr + rot);
-      const w = Math.abs(x1 - x0) + 0.35;
-      const hv = 0.8 + 0.2 * ct;
-      ctx.globalAlpha = 0.2 + 0.8 * Math.sqrt(ct);
-      ctx.drawImage(o.text, u * s, 0, step * s, o.tH, Math.min(x0, x1) - 0.15, -tHl * hv / 2, w, tHl * hv);
+    // 裏側（透けて左右反転に見える）→ 表側 の順に描く
+    for (const back of [true, false]) {
+      for (let u = 0; u < tWl; u += step) {
+        let th = (u + step / 2 - tWl / 2) / rr + rot;
+        th = ((th + Math.PI) % TAU + TAU) % TAU - Math.PI; // -π〜π
+        const ct = Math.cos(th);
+        if (back ? ct > -0.03 : ct <= 0.03) continue;
+        const x0 = rr * Math.sin((u - tWl / 2) / rr + rot);
+        const x1 = rr * Math.sin((u + step - tWl / 2) / rr + rot);
+        const w = Math.abs(x1 - x0) + 0.35;
+        const ac = Math.abs(ct);
+        const hv = 0.8 + 0.2 * ac;
+        // 裏側の文字はガラス越しなので薄く、少し小さく見える
+        const hh = back ? hv * 0.9 : hv;
+        ctx.globalAlpha = back ? 0.12 + 0.28 * Math.sqrt(ac) : 0.2 + 0.8 * Math.sqrt(ac);
+        const xs = back ? 0.9 : 1;
+        ctx.drawImage(o.text, u * s, 0, step * s, o.tH, Math.min(x0, x1) * xs - 0.15, -tHl * hh / 2, w * xs, tHl * hh);
+      }
     }
     ctx.restore();
     ctx.globalAlpha = 1;
