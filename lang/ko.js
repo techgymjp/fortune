@@ -76,6 +76,7 @@
     contFail: '광고를 불러오지 못했어요',
     continued: '이어서 시작!',
     retries: '이어하기 {n}회',
+    getOnPlay: 'Google Play에서 다운로드',
     privacy: '개인정보 처리방침',
     adSettings: '광고 설정',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',

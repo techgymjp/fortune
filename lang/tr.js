@@ -76,6 +76,7 @@
     contFail: 'Reklam yüklenemedi',
     continued: 'Devam!',
     retries: 'Devam {n} kez',
+    getOnPlay: "Google Play'den indirin",
     privacy: 'Gizlilik Politikası',
     adSettings: 'Reklam ayarları',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',

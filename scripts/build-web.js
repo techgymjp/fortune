@@ -32,7 +32,7 @@ if (process.env.APP_BUILD === '1') {
   // 取り除き忘れがあれば、アプリ用のビルドを止める
   for (const rel of fs.readdirSync(out).filter((f) => /\.(html|js|css)$/.test(f))) {
     const text = fs.readFileSync(path.join(out, rel), 'utf8');
-    if (/web-only|__unki|twitter\.com\/intent|facebook\.com\/sharer|line\.me/.test(text)) {
+    if (/web-only|__unki|twitter\.com\/intent|facebook\.com\/sharer|line\.me|play\.google\.com/.test(text)) {
       console.error(`${rel} に Web 版だけの部分が残っています`);
       process.exit(1);
     }

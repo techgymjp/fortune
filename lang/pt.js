@@ -69,6 +69,7 @@
     contFail: 'Não foi possível carregar o anúncio',
     continued: 'Continuando!',
     retries: 'Continuações: {n}',
+    getOnPlay: 'Disponível no Google Play',
     privacy: 'Política de privacidade',
     adSettings: 'Configurações de anúncios',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',

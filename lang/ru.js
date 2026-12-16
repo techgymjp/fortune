@@ -76,6 +76,7 @@
     contFail: 'Не удалось загрузить рекламу',
     continued: 'Продолжаем!',
     retries: 'Продолжений: {n}',
+    getOnPlay: 'Доступно в Google Play',
     privacy: 'Политика конфиденциальности',
     adSettings: 'Настройки рекламы',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',

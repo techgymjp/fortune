@@ -76,6 +76,7 @@
     contFail: '無法載入廣告',
     continued: '接著開始！',
     retries: '接續 {n} 次',
+    getOnPlay: '在 Google Play 下載',
     privacy: '隱私權政策',
     adSettings: '廣告設定',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',

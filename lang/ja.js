@@ -69,6 +69,7 @@
     contFail: '広告を読み込めませんでした',
     continued: '続きから再開！',
     retries: 'やり直し {n} 回',
+    getOnPlay: 'Google Play で手に入れよう',
     privacy: 'プライバシーポリシー',
     adSettings: '広告の設定',
     privacyUrl: 'https://techgym.jp/privacy-policy/',

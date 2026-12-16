@@ -76,6 +76,7 @@
     contFail: 'Không tải được quảng cáo',
     continued: 'Chơi tiếp!',
     retries: 'Chơi tiếp {n} lần',
+    getOnPlay: 'Tải trên Google Play',
     privacy: 'Chính sách quyền riêng tư',
     adSettings: 'Cài đặt quảng cáo',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',

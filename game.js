@@ -1554,6 +1554,12 @@
     $('titleCards').textContent = `${store.cards.count}/${LUCKY_CARDS.total}`;
     $('howtoLink').href = `howto.html?lang=${encodeURIComponent(I18N.lang)}`;
     $('privacyLink').href = t('privacyUrl');
+    // web-only:start  Google Play のページを今の言語で開く
+    for (const id of ['playLinkTitle', 'playLinkResult']) {
+      const a = $(id);
+      if (a) a.href = `https://play.google.com/store/apps/details?id=jp.techgym.fortune&hl=${encodeURIComponent(I18N.lang)}`;
+    }
+    // web-only:end
   }
 
   function startGame() {

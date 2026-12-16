@@ -226,3 +226,9 @@ body.banner .overlay { padding-bottom: 66px; }
 #pause, #cont { background: rgba(2, 4, 16, .7); z-index: 20; }
 #pause h2, #cont h2 { margin: 0 0 12px; color: var(--gold); font-family: var(--mincho); }
 #pause .buttons, #cont .buttons { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
+/* Google Play へのリンク（Web 版だけ） */
+.play-link { display: inline-flex; align-items: center; gap: 8px; margin: 14px auto 0; padding: 8px 16px; border-radius: 10px; background: #000; border: 1px solid #a6a6a6; color: #fff; text-decoration: none; font-size: 14px; font-weight: bold; line-height: 1.2; }
+.play-link:hover { border-color: #fff; }
+.play-mark { color: #34a853; font-size: 15px; }
+#result .play-link { margin-bottom: 4px; }

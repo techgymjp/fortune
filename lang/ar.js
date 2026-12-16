@@ -76,6 +76,7 @@
     contFail: 'تعذّر تحميل الإعلان',
     continued: 'متابعة!',
     retries: 'المتابعات: {n}',
+    getOnPlay: 'احصل عليه من Google Play',
     privacy: 'سياسة الخصوصية',
     adSettings: 'إعدادات الإعلانات',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',

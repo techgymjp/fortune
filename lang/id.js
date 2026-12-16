@@ -76,6 +76,7 @@
     contFail: 'Iklan gagal dimuat',
     continued: 'Lanjut!',
     retries: 'Lanjut {n}×',
+    getOnPlay: 'Temukan di Google Play',
     privacy: 'Kebijakan Privasi',
     adSettings: 'Pengaturan iklan',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',

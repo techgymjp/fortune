@@ -76,6 +76,7 @@
     contFail: 'โหลดโฆษณาไม่สำเร็จ',
     continued: 'เล่นต่อ!',
     retries: 'เล่นต่อ {n} ครั้ง',
+    getOnPlay: 'ดาวน์โหลดบน Google Play',
     privacy: 'นโยบายความเป็นส่วนตัว',
     adSettings: 'การตั้งค่าโฆษณา',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',

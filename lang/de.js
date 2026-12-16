@@ -69,6 +69,7 @@
     contFail: 'Werbung konnte nicht geladen werden',
     continued: 'Weiter geht’s!',
     retries: 'Fortgesetzt: {n}×',
+    getOnPlay: 'Jetzt bei Google Play',
     privacy: 'Datenschutzerklärung',
     adSettings: 'Werbeeinstellungen',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',

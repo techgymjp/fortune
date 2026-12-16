@@ -69,6 +69,7 @@
     contFail: 'Could not load an ad',
     continued: 'Continue!',
     retries: 'Continued {n}×',
+    getOnPlay: 'Get it on Google Play',
     privacy: 'Privacy Policy',
     adSettings: 'Ad settings',
     privacyUrl: 'https://techgym.jp/privacy-policy-en/',
