@@ -23,8 +23,12 @@ window.Ads = (() => {
         rewarded: 'ca-app-pub-3940256099942544/1712485313',
         banner: 'ca-app-pub-3940256099942544/2934735716',
       },
-      // 本番の広告ユニット(AdMob の「運気を上げる」iOS)。ID を受け取るまでは空(本番ビルドでは広告を出さない)
-      production: { interstitial: '', rewarded: '', banner: '' },
+      // 本番の広告ユニット(AdMob の「運気を上げる」iOS)。空の種類は本番ビルドでは出さない
+      production: {
+        interstitial: '',
+        rewarded: '',
+        banner: 'ca-app-pub-6411535997477460/6686444101',
+      },
     },
   };
   // 音(WebAudio)を止める・戻す。ゲームの画面にだけある(遊び方のページにはない)
