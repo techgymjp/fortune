@@ -1,0 +1,28 @@
+1. Purpose and audience: Raise Your Luck (運気を上げる) is a free casual word game for ages 13+. Seen from 400 km above the real Earth, the player taps "word satellites" with positive words and lets negative ones pass. A game lasts 3 minutes.
+
+2. How to use: No login or account. Tap the red start button on the title screen. "How to play" explains the rules. 15 languages (follows the device language; switchable on the title screen).
+
+3. External services: Google AdMob (banner, interstitial and rewarded ads) with Google's consent form (UMP) and App Tracking Transparency, and the iOS share sheet. Rewarded ads are optional (continue a game that ended early). No other services or in-app purchases.
+
+4. Regional differences: None, except that the ad consent form appears only where required (e.g. EEA/UK).
+
+5. Regulated content / third-party material: Not a regulated industry. Fortune ranks and Lucky Cards are playful game elements, not real fortune-telling; no religious content. Third-party material: NASA Visible Earth imagery (Blue Marble, Black Marble) and star, constellation and Milky Way data from d3-celestial (BSD-3-Clause, Hipparcos catalogue). Both are credited on the "How to play" page. All other graphics, sounds, words and the 30 Lucky Card illustrations were made for this app.
+
+6. Originality (Guideline 4.3): Raise Your Luck is not spam, a re-skin or a repackaged template.
+- We designed and programmed it ourselves for this app. It does not copy any other app and was not made from a template, an app generator or purchased code.
+- It is not a variation of our other apps: each of our games has its own game system built for that title, and we do not reuse a game template, even within a genre.
+- Only this game has: a real-time view of the Earth from orbit with the actual positions of the sun and moon, 5,044 real stars and the 88 constellations; word satellites that move on 9 real orbit types (polar, geostationary, Molniya, rendezvous, satellite trains and more); word lists in 15 languages that get harder with the player's "virtue" level; fortune ranks from "Very Bad Luck" to "Supreme Luck"; and one Lucky Card a day from a collection of 30.
+- Shared parts are only standard infrastructure (Capacitor app shell, Google Mobile Ads SDK, build scripts). Binaries may look similar technically, but the games are different.
+- One app, one Bundle ID: no other versions (free/paid, regional or re-skinned) and no other accounts.
+- If one of our apps seems too similar, please tell us which one. We can provide gameplay videos or source code.
+
+7. App functionality (Guideline 4.2): Not a website wrapper. All content (code, Earth and star data, word lists, card illustrations; sounds are synthesized in real time) is bundled and playable offline (only ads and sharing need a connection). Uses native iOS features (share sheet, App Tracking Transparency).
+
+8. Conditional features (Guideline 5.6): No hidden, dormant or remotely enabled features; the app behaves the same during review and downloads no code. Parts that appear only in some situations:
+- "Watch an ad to continue" panel: when a game ends early (a negative word tapped or too many positive words missed), up to 3 times per game. It closes after 6 seconds; if no ad loads, a message says so and the results appear.
+- Interstitial ad: when starting or retrying a game, returning to the title, or resuming from pause, only if an ad has loaded.
+- Banner ad: bottom of the title, collection, pause and results screens only, never during play.
+- Lucky Card: on the results screen, once a day, after finishing the full 3 minutes.
+- "Ad settings" link: only where Google's consent form is required (e.g. EEA/UK).
+- The start button briefly shows "Loading sound..." while audio is prepared. Switching apps pauses the game.
+The app contains no debug menu, no test switches and no links to other app stores (the web version's store link and test tools are removed from the app build).

@@ -124,7 +124,7 @@ Google の「Apple の App Store のデータ開示要件への準備」（AdMob
 - トラッキングに使用：デバイス ID と広告データは「する」
 - ゲーム自体が集めるものはない（成績やカードは端末の中だけに保存）
 
-**審査へのメモ**（App Review に関する情報の「メモ」に貼る。約 3,950 文字で、上限の 4,000 文字に収まっています。初回に「Guideline 2.1 - Information Needed」が来たら、同じ文を返信する）
+**審査へのメモ**（`docs/store/ios/review-notes.txt`。「App Store listing」の Actions で文章と一緒に登録される。手で入れるときは App Review に関する情報の「メモ」に貼る。約 3,950 文字で、上限の 4,000 文字に収まっています。初回に「Guideline 2.1 - Information Needed」が来たら、同じ文を返信する）
 
 ```
 1. Purpose and audience: Raise Your Luck (運気を上げる) is a free casual word game for ages 13+. Seen from 400 km above the real Earth, the player taps "word satellites" with positive words and lets negative ones pass. A game lasts 3 minutes.

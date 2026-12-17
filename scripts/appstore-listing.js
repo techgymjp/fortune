@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // App Store Connect の掲載情報（各言語の名前・サブタイトル・概要など）とスクリーンショットを API で登録する（GitHub Actions 用）。
-// 文章は docs/store/ios/listings.json、スクリーンショットは docs/store/ios/6.3inch/<ゲームの言語>-N-*.png。
+// 文章は docs/store/ios/listings.json、審査へのメモは docs/store/ios/review-notes.txt、スクリーンショットは docs/store/ios/6.3inch/<ゲームの言語>-N-*.png。
 // 審査への提出はしない。編集中のバージョン（「提出準備中」など）にだけ書き込む。
 //
 // 環境変数:
@@ -62,6 +62,18 @@ async function main() {
     // 1.0 のままだと、アプリの Version（package.json）のビルドを選べない
     await call('PATCH', `/appStoreVersions/${ver.id}`, { data: { type: 'appStoreVersions', id: ver.id, attributes: { versionString: version } } });
     console.log(`  バージョンの番号を ${ver.attributes.versionString} → ${version} に変更`);
+  }
+
+  // 審査へのメモ（App Review に関する情報の「メモ」）。docs/store/ios/review-notes.txt
+  const notesFile = path.join(ROOT, 'docs/store/ios/review-notes.txt');
+  if (env.TEXT !== '0' && fs.existsSync(notesFile)) {
+    const notes = fs.readFileSync(notesFile, 'utf8').trim();
+    if (notes.length > 4000) throw new Error(`審査へのメモが ${notes.length} 文字あります（4000 文字まで）`);
+    const attrs = { notes, demoAccountRequired: false };
+    const rd = (await call('GET', `/appStoreVersions/${ver.id}/appStoreReviewDetail`).catch(() => ({}))).data;
+    if (rd) await call('PATCH', `/appStoreReviewDetails/${rd.id}`, { data: { type: 'appStoreReviewDetails', id: rd.id, attributes: attrs } });
+    else await call('POST', '/appStoreReviewDetails', { data: { type: 'appStoreReviewDetails', attributes: attrs, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } });
+    console.log(`審査へのメモを登録（${notes.length} 文字。ログイン不要）`);
   }
 
   const infos = (await call('GET', `/apps/${app.id}/appInfos`)).data;
