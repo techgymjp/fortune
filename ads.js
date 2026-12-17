@@ -23,7 +23,7 @@ window.Ads = (() => {
         rewarded: 'ca-app-pub-3940256099942544/1712485313',
         banner: 'ca-app-pub-3940256099942544/2934735716',
       },
-      // iOS 版はまだない
+      // 本番の広告ユニット(AdMob の「運気を上げる」iOS)。ID を受け取るまでは空(本番ビルドでは広告を出さない)
       production: { interstitial: '', rewarded: '', banner: '' },
     },
   };

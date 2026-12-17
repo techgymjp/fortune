@@ -232,3 +232,11 @@ body.banner .overlay { padding-bottom: 66px; }
 .play-link:hover { border-color: #fff; }
 .play-mark { color: #34a853; font-size: 15px; }
 #result .play-link { margin-bottom: 4px; }
+
+/* iOS アプリ: Dynamic Island とホームバーに重ならないようにする（html.ios は index.html の先頭で付ける） */
+html.ios .mute { top: calc(10px + env(safe-area-inset-top)); }
+html.ios .overlay { padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+html.ios #title { padding-top: calc(6% + env(safe-area-inset-top)); }
+html.ios #title .lang-row { top: calc(12px + env(safe-area-inset-top)); }
+html.ios body.banner .overlay { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+html.ios body.page { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }

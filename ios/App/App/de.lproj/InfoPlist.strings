@@ -1,0 +1,3 @@
+/* ホーム画面のアプリ名と、App Tracking Transparency の確認画面の説明 */
+"CFBundleDisplayName" = "Raise Luck";
+"NSUserTrackingUsageDescription" = "Diese Kennung wird verwendet, um dir passendere Werbung zu zeigen. Dank Werbung ist das Spiel kostenlos.";

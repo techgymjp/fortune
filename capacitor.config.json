@@ -4,5 +4,8 @@
   "webDir": "www",
   "android": {
     "backgroundColor": "#01020a"
+  },
+  "ios": {
+    "backgroundColor": "#01020a"
   }
 }

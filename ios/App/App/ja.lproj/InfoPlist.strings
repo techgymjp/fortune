@@ -1,0 +1,3 @@
+/* ホーム画面のアプリ名と、App Tracking Transparency の確認画面の説明 */
+"CFBundleDisplayName" = "運気を上げる";
+"NSUserTrackingUsageDescription" = "あなたに合った広告を表示するために使います。このゲームは広告収入により無料で遊べます。";

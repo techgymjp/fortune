@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <!-- iOS アプリ: 画面の上下（Dynamic Island・ホームバー）を避けて表示する。Web 版・Android 版では何もしない -->
+  <script>(function(){var c=window.Capacitor;if(c&&c.getPlatform&&c.getPlatform()==='ios'){document.documentElement.classList.add('ios');var m=document.querySelector('meta[name=viewport]');if(m)m.content+=', viewport-fit=cover';}})();</script>
   <title>運気を上げる</title>
   <meta name="description" content="ポジティブな言葉をタップして運気を上げる、3分間の開運ことばエクササイズ。Tap positive words to raise your luck!">
   <link rel="icon" href="img/icon-192.png">
