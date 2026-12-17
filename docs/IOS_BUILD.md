@@ -98,7 +98,7 @@ npm run ios:open
 
 ## 5. App Store Connect で審査に出す
 
-掲載する文章と画像は `docs/store/ios/listing.md` にまとめてあります。「配信」タブ（iOS App のバージョン 1.0.0）で入力します。
+掲載する文章と画像は `docs/store/ios/listing.md` にまとめてあります。15 言語の文章（`docs/store/ios/listings.json`）とスクリーンショットは、GitHub の「Actions」→「App Store listing」→「Run workflow」で登録できます（審査には出さない。実行中は App Store Connect で同じ欄を編集しない）。ヘッダと検索結果の画像は手で入れます。「配信」タブ（iOS App のバージョン 1.0.0）で入力します。
 
 | 項目 | 入力内容 |
 | --- | --- |

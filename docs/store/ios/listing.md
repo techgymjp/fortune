@@ -1,6 +1,6 @@
 # App Store 掲載情報（下書き）
 
-App Store Connect の各ページに貼り付けて使います。プライマリ言語は日本語。英語は「ローカリゼーション」で「英語（米国）」を追加して入れます。
+15 言語（＋メキシコ向けスペイン語）の文章とスクリーンショットは、GitHub Actions の「App Store listing」で App Store Connect に登録できます（文章は `listings.json`。下の日本語・英語と同じ内容）。手で入れるときは、App Store Connect の各ページに貼り付けて使います。プライマリ言語は日本語。英語は「ローカリゼーション」で「英語（米国）」を追加して入れます。
 Google Play 用は `../listing.md` と `../listings/`（15 言語）です。App Store でほかの言語を追加するときは、`../listings/<言語>.txt` の「詳しい説明」を概要に使えます。
 
 ## 画像（このフォルダ）
@@ -9,6 +9,7 @@ Google Play 用は `../listing.md` と `../listings/`（15 言語）です。App
 | --- | --- | --- |
 | 「Dynamic Island 搭載 iPhone（中型ディスプレイ）」のスクリーンショット（日本語） | `6.3inch/ja-1-title.png` 〜 `ja-4-card.png` | 1206 × 2622（縦向き） |
 | 同（英語） | `6.3inch/en-1-title.png` 〜 `en-4-card.png`（英語の画面で撮影） | 1206 × 2622（縦向き） |
+| 同（ほかの 13 言語） | `6.3inch/<言語>-1-title.png` 〜 `<言語>-4-card.png`（es pt de fr it ko zh-TW id ru vi tr th ar。その言語の画面で撮影） | 1206 × 2622（縦向き） |
 | 「ヘッダと検索結果」のヘッダ | `appstore-header-3840x1646.png` | 3840 × 1646 |
 | 「ヘッダと検索結果」の検索結果 | `appstore-search-3840x2560.png`（ヘッダを入れたらこれも入れる） | 3840 × 2560 |
 
