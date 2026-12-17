@@ -82,6 +82,8 @@ async function main() {
         if (il) await call('PATCH', `/appInfoLocalizations/${il.id}`, { data: { type: 'appInfoLocalizations', id: il.id, attributes: ia } });
         else await call('POST', '/appInfoLocalizations', { data: { type: 'appInfoLocalizations', attributes: { locale, ...ia }, relationships: { appInfo: { data: { type: 'appInfos', id: info.id } } } } });
         const va = pick(L, ['description', 'keywords', 'promotionalText', 'supportUrl', 'marketingUrl']);
+        // App 情報の言語を作ると、バージョン側の同じ言語も自動で作られるので、読み直す
+        if (!vloc && !DRY) vloc = (await call('GET', `/appStoreVersions/${ver.id}/appStoreVersionLocalizations?limit=50`)).data.find((l) => l.attributes.locale === locale);
         if (vloc) await call('PATCH', `/appStoreVersionLocalizations/${vloc.id}`, { data: { type: 'appStoreVersionLocalizations', id: vloc.id, attributes: va } });
         else vloc = (await call('POST', '/appStoreVersionLocalizations', { data: { type: 'appStoreVersionLocalizations', attributes: { locale, ...va }, relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } })).data;
         console.log('  文章: 名前・サブタイトル・概要・キーワード・プロモーション用テキスト・URL を登録');
