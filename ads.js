@@ -25,7 +25,7 @@ window.Ads = (() => {
       },
       // 本番の広告ユニット(AdMob の「運気を上げる」iOS)。空の種類は本番ビルドでは出さない
       production: {
-        interstitial: '',
+        interstitial: 'ca-app-pub-6411535997477460/4060280761',
         rewarded: '',
         banner: 'ca-app-pub-6411535997477460/6686444101',
       },
