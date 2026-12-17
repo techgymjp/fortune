@@ -22,7 +22,7 @@
    - バンドル ID：1 で登録したもの ／ SKU：`fortune`（あとから変更不可）／ ユーザアクセス：アクセス制限なし
 3. **AdMob**
    - 「アプリを追加」→ **iOS** →「ストアに掲載されていない」で登録し、**バナー・インタースティシャル・リワード**の広告ユニットを作る
-   - アプリ ID と広告ユニット ID 3 つを Claude Code に渡す（`ios/App/App/Info.plist` の `GADApplicationIdentifier` と `ads.js` の `UNITS.ios.production` に入れる。**受け取るまではテスト用のままで、App Store 用のビルドでは広告が出ない**）
+   - アプリ ID と広告ユニット ID 3 つを Claude Code に渡す（`ios/App/App/Info.plist` の `GADApplicationIdentifier` と `ads.js` の `UNITS.ios.production` に入れる。**設定済み**。広告ユニットを消して作り直したら、新しい ID を渡し直す）
    - 「プライバシーとメッセージ」→「欧州の規制」のメッセージに iOS アプリも追加する
 
 ---
