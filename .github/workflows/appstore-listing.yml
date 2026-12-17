@@ -1,0 +1,56 @@
+name: App Store listing
+
+# App Store Connect に、各言語の掲載情報（名前・サブタイトル・概要・キーワード・プロモーション用テキスト）と
+# スクリーンショットを登録する（scripts/appstore-listing.js）。審査への提出はしない。手で動かすときだけ実行する。
+# 実行中に App Store Connect の画面で同じ欄を編集しないこと（上書きされる）
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: '文章を登録する'
+        type: boolean
+        default: true
+      screenshots:
+        description: 'スクリーンショットを登録する'
+        type: boolean
+        default: true
+      only:
+        description: 'この言語だけ（例: ja,en-US。空なら全部）'
+        type: string
+        default: ''
+      dry_run:
+        description: '読むだけで書き込まない'
+        type: boolean
+        default: false
+
+concurrency:
+  group: appstore-listing
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      BUNDLE_ID: jp.techgym.fortune
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          TEXT: ${{ inputs.text && '1' || '0' }}
+          SCREENSHOTS: ${{ inputs.screenshots && '1' || '0' }}
+          ONLY: ${{ inputs.only }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          node scripts/appstore-listing.js
+          rm -f "$ASC_KEY_PATH"
