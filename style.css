@@ -240,3 +240,5 @@ html.ios #title { padding-top: calc(6% + env(safe-area-inset-top)); }
 html.ios #title .lang-row { top: calc(12px + env(safe-area-inset-top)); }
 html.ios body.banner .overlay { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
 html.ios body.page { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+.credits { margin: 22px 0 6px; font-size: 11px; line-height: 1.6; color: #aab; text-align: center; }
+.credits a { color: #ccd; }

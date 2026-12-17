@@ -55,8 +55,8 @@
 | `lang/*.js` | 各言語の文言と単語リスト |
 | `style.css` | スタイル |
 | `stars-data.js` | 実在の恒星・星座線のデータ |
-| `ads.js` / `ads-config.js` / `build-info.js` | 広告（Android アプリのときだけ動く）・広告のモード・バージョン表示 |
-| `android/` / `assets/` / `scripts/` / `package.json` / `capacitor.config.json` | Android アプリ（下記） |
+| `ads.js` / `ads-config.js` / `build-info.js` | 広告（Android・iOS アプリのときだけ動く）・広告のモード・バージョン表示 |
+| `android/` / `ios/` / `assets/` / `scripts/` / `package.json` / `capacitor.config.json` | Android・iOS アプリ（下記） |
 
 Web 版はビルド不要です。静的ファイルだけで動きます。
 
@@ -97,6 +97,18 @@ python3 -m http.server 8000
 3. GitHub Secrets に署名鍵（`ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`）があれば、本番広告で署名付き AAB を作り Artifact に上げる
 
 ![Android 版（動作確認用 APK）のリリース画面の QR コード](docs/apk-qr.png)
+
+## iOS アプリ
+
+Android 版と同じ Capacitor の `ios/`（Swift Package Manager の構成）で、JET STRIKE（techgymjp/jet-fighter）の iOS 版と同じ構成です。
+Mac での作業手順と審査へのメモは [`docs/IOS_BUILD.md`](docs/IOS_BUILD.md)、App Store の掲載情報と画像は `docs/store/ios/` にあります。
+
+- Bundle ID: `jp.techgym.fortune`（Team `GNM3VTX9YG`）。iPhone 専用・縦画面固定・全画面・プレイ中は画面を消さない
+- ホーム画面の名前とトラッキング確認の説明は 15 言語（`ios/App/App/<言語>.lproj/InfoPlist.strings`）
+- Dynamic Island とホームバーを避けて表示（iOS アプリのときだけ `html.ios` を付けて `env(safe-area-inset-*)` を使う）
+- 広告は Android と同じ（`ads.js` の `UNITS.ios`）。同意確認のあとにトラッキングの許可を確認する
+- `npm run ios:sync`（テスト広告）／ `npm run ios:release`（App Store 用・本番広告）／ `npm run ios:open`
+- GitHub Actions: `.github/workflows/ios.yml`（署名なしでビルドできるかの確認）、`.github/workflows/ios-release.yml`（Secrets があれば TestFlight へアップロード）
 
 AdMob のアプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id`（今は Google のテスト用 ID）、本番の広告ユニット ID は `ads.js` の `UNITS.android.production`（今は空。空の種類は本番ビルドでは出さない）にあります。
 動作確認用 APK はどれもテスト広告、Google Play 用の AAB は本番の広告です。
