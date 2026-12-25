@@ -9,7 +9,7 @@
   // Android アプリ(Capacitor)で動いているか。Web 版では Capacitor がないので何もしない
   const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const plugin = (name) => (NATIVE && window.Capacitor.Plugins ? window.Capacitor.Plugins[name] : null);
-  const SHARE_URL = 'https://techgym.jp/column/claude-code-game-fortune/'; // シェアに付ける URL（Web版・アプリ共通：紹介記事へ）
+  const SHARE_URL = 'https://techgymjp.github.io/fortune/'; // シェアに付ける URL（Web版・アプリ共通：Web 版のゲーム）
   const RANK_NAMES = ['大凶', '凶', '末吉', '小吉', '吉', '中吉', '大吉', '超大吉'];
   const RANK_MIN = [0, 150, 400, 800, 1300, 2000, 3000, 4200];
   const START_RANK = 2; // 末吉からスタート
