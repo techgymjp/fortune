@@ -1670,25 +1670,28 @@
   }
   // ===== シェア =====
   const shareUrl = () => SHARE_URL;
+  // 共有文には全言語で #techgym を付ける（X は hashtags パラメータで付けるので、本文には付けない）
+  const TAG = 'techgym';
+  const withTag = (text) => `${text} #${TAG}`;
   function openShare(u) { window.open(u, '_blank', 'noopener,width=600,height=500'); }
   $('shareBtn').addEventListener('click', async () => {
     const nativeShare = plugin('Share');
     if (nativeShare) {
-      try { await nativeShare.share({ title: t('appTitle'), text: lastShare, url: shareUrl(), dialogTitle: t('share') }); } catch (e) { /* キャンセル */ }
+      try { await nativeShare.share({ title: t('appTitle'), text: withTag(lastShare), url: shareUrl(), dialogTitle: t('share') }); } catch (e) { /* キャンセル */ }
       return;
     }
     if (navigator.share) {
-      try { await navigator.share({ title: t('appTitle'), text: lastShare, url: shareUrl() }); } catch (e) { /* キャンセル */ }
+      try { await navigator.share({ title: t('appTitle'), text: withTag(lastShare), url: shareUrl() }); } catch (e) { /* キャンセル */ }
     } else copyResult();
   });
   // web-only:start
-  $('shareX').addEventListener('click', () => openShare(`https://twitter.com/intent/tweet?text=${encodeURIComponent(lastShare)}&url=${encodeURIComponent(shareUrl())}&hashtags=${encodeURIComponent('運気を上げる')}`));
-  $('shareLine').addEventListener('click', () => openShare(`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl())}&text=${encodeURIComponent(lastShare)}`));
+  $('shareX').addEventListener('click', () => openShare(`https://twitter.com/intent/tweet?text=${encodeURIComponent(lastShare)}&url=${encodeURIComponent(shareUrl())}&hashtags=${encodeURIComponent(`運気を上げる,${TAG}`)}`));
+  $('shareLine').addEventListener('click', () => openShare(`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl())}&text=${encodeURIComponent(withTag(lastShare))}`));
   $('shareFb').addEventListener('click', () => openShare(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl())}`));
   $('copyBtn').addEventListener('click', copyResult);
   // web-only:end
   async function copyResult() {
-    try { await navigator.clipboard.writeText(`${lastShare}\n${shareUrl()}`); toast(t('copied')); } catch (e) { toast(t('copyFailed')); }
+    try { await navigator.clipboard.writeText(`${withTag(lastShare)}\n${shareUrl()}`); toast(t('copied')); } catch (e) { toast(t('copyFailed')); }
   }
   // カード画像そのものをシェア。アプリでは画像を一時ファイルにして Android の共有メニューを出す（保存先も選べる）
   async function shareImage(url, name, text) {
@@ -1709,7 +1712,7 @@
     } catch (e) { /* キャンセル */ }
   }
   const cardName = (n) => `lucky-card-${String(n).padStart(2, '0')}.png`;
-  $('shareCardBtn').addEventListener('click', () => shareImage($('cardImg').src, cardName(shownCard), `${lastShare} ${shareUrl()}`));
+  $('shareCardBtn').addEventListener('click', () => shareImage($('cardImg').src, cardName(shownCard), `${withTag(lastShare)} ${shareUrl()}`));
 
   // ===== コレクション（集めたラッキーカード）=====
   const collEl = $('collection');
@@ -1747,7 +1750,7 @@
     collEl.scrollTop = 0;
   }
   let collShown = 1;
-  $('collShare').addEventListener('click', () => shareImage(cardUrl(collShown), cardName(collShown), `${t('appTitle')} ${shareUrl()}`));
+  $('collShare').addEventListener('click', () => shareImage(cardUrl(collShown), cardName(collShown), `${withTag(t('appTitle'))} ${shareUrl()}`));
   function viewCard(n) {
     const url = cardUrl(n);
     $('collImg').src = url;
