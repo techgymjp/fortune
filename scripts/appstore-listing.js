@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // App Store Connect の掲載情報（各言語の名前・サブタイトル・概要など）とスクリーンショットを API で登録する（GitHub Actions 用）。
 // 文章は docs/store/ios/listings.json、審査へのメモは docs/store/ios/review-notes.txt、スクリーンショットは docs/store/ios/6.3inch/<ゲームの言語>-N-*.png。
-// 審査への提出はしない。編集中のバージョン（「提出準備中」など）にだけ書き込む。
+// 審査への提出は SUBMIT=1 のときだけ。編集中のバージョン（「提出準備中」など）にだけ書き込む。
 //
 // 環境変数:
 //   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH  App Store Connect の API キー
@@ -11,6 +11,7 @@
 //   ONLY=ja,en-US      この言語だけ（App Store のロケール）
 //   SCREENSHOT_TYPE    既定 APP_IPHONE_61（「Dynamic Island 搭載 iPhone（中型ディスプレイ）」の欄、1206×2622）
 //   DRY_RUN=1          読むだけで書き込まない
+//   SUBMIT=1           登録のあと、このバージョンのビルドを選んで審査に提出する
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -110,7 +111,35 @@ async function main() {
     }
   }
   if (errors.length) { console.log(`\n::error::失敗した言語: ${errors.join(', ')}`); process.exit(1); }
-  console.log('\n完了。審査への提出は App Store Connect で行ってください');
+  if (env.SUBMIT === '1') await submit(app, ver);
+  else console.log('\n完了。審査への提出は App Store Connect で行ってください');
+}
+
+// 審査に提出する（SUBMIT=1 のときだけ）：このバージョン番号の、処理の終わった最新のビルドを選んで提出する。
+// 年齢制限・App のプライバシー・コンテンツの権利・連絡先など、画面で済ませる項目が残っていると Apple に断られる（理由を表示する）
+async function submit(app, ver) {
+  let build = null;
+  for (let i = 0; i < 60 && !build; i++) {
+    const builds = (await call('GET', `/builds?filter[app]=${app.id}&filter[preReleaseVersion.version]=${version}&sort=-uploadedDate&limit=5`)).data;
+    build = builds.find((b) => b.attributes.processingState === 'VALID');
+    if (!build) {
+      console.log(`  バージョン ${version} のビルドの処理を待っています（${builds.map((b) => `${b.attributes.version}:${b.attributes.processingState}`).join(', ') || 'まだなし'}）`);
+      await sleep(30000);
+    }
+  }
+  if (!build) throw new Error(`バージョン ${version} の使えるビルドが App Store Connect にありません`);
+  if (build.attributes.usesNonExemptEncryption === null || build.attributes.usesNonExemptEncryption === undefined) {
+    await call('PATCH', `/builds/${build.id}`, { data: { type: 'builds', id: build.id, attributes: { usesNonExemptEncryption: false } } }).catch(() => {});
+  }
+  await call('PATCH', `/appStoreVersions/${ver.id}/relationships/build`, { data: { type: 'builds', id: build.id } });
+  console.log(`ビルド ${build.attributes.version} を選択`);
+  // 前回の作りかけの提出があれば使う
+  const open = (await call('GET', `/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW&limit=5`)).data;
+  const rs = open[0] || (await call('POST', '/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } })).data;
+  const items = (await call('GET', `/reviewSubmissions/${rs.id}/items`)).data;
+  if (!items.length) await call('POST', '/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: rs.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: ver.id } } } } });
+  await call('PATCH', `/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
+  console.log(`\n審査に提出しました（バージョン ${version}、ビルド ${build.attributes.version}）`);
 }
 
 async function uploadShots(vlocId, lang) {
