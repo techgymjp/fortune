@@ -105,6 +105,10 @@
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         verb = makeVerb();
         windBuf();
+        // ベル・鉄琴の音色は、ゲーム前に波形として作っておき、鳴らすときは再生するだけにする
+        // （1音ごとに発振器を何個も作ると、音が重なる場面で処理が追いつかず音が途切れるため）
+        bellBuf = toneBuf(BELL, 2.9);
+        chimeBuf = toneBuf(CELESTA, 11.2); // 最も高い音（再生速度 約3.4倍）でも 3.3 秒鳴らせる長さ
         return true;
       } catch (e) { ac = null; return false; }
     }
@@ -145,7 +149,32 @@
     }
     // 鈴のような明るいベル音
     const BELL = [[1, 1], [2, 0.5], [3, 0.25], [4.2, 0.12]];
-    function bell(midi, time, dur = 0.6, vol = 0.16) { note(midi, time, dur, { partials: BELL, vol }); }
+    function bell(midi, time, dur = 0.6, vol = 0.16) {
+      if (!bellBuf) { note(midi, time, dur, { partials: BELL, vol }); return; }
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(vol, time + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      g.connect(sfxGain);
+      playTone(bellBuf, midi, g, time, time + dur + 0.05);
+    }
+    // 倍音を足し合わせた音色の波形（基準の高さ TONE_BASE）。鳴らすときは再生速度で音の高さを変える
+    const TONE_BASE = 84;
+    let bellBuf = null, chimeBuf = null;
+    function toneBuf(partials, len) {
+      const sr = ac.sampleRate, n = Math.floor(sr * len), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
+      const f = hz(TONE_BASE);
+      for (const [mul, amp] of partials) {
+        const w = 2 * Math.PI * f * mul / sr;
+        for (let i = 0; i < n; i++) d[i] += amp * Math.sin(w * i);
+      }
+      return b;
+    }
+    function playTone(buf, midi, dest, start, stop) {
+      const src = ac.createBufferSource();
+      src.buffer = buf; src.playbackRate.value = hz(midi) / hz(TONE_BASE);
+      src.connect(dest); src.start(start); src.stop(stop);
+    }
 
     // ----- BGM：宇宙の神秘を感じる、ゆったりとした響き -----
     // リディア旋法（明るく浮遊感のある音階）の和音を、長い残響の中でゆっくり移ろわせる。
@@ -232,6 +261,7 @@
       g.gain.exponentialRampToValueAtTime(vol, time + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, time + 3.2);
       g.connect(bgm.bus); g.connect(bgm.echo);
+      if (chimeBuf) { playTone(chimeBuf, midi, g, time, time + 3.3); return; }
       CELESTA.forEach(([mul, amp]) => {
         const o = ac.createOscillator(); o.frequency.value = hz(midi) * mul;
         const pg = ac.createGain(); pg.gain.value = amp;
